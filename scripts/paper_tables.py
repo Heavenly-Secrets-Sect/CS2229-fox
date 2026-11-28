@@ -330,7 +330,7 @@ def slides_t1_t8_t2(data: Dict[str, object]) -> Dict[str, str]:
     head = _group_head([(n, ("CS", "CI")) for n, _ in bk])
     out["t2"] = slide("t2", "TABLE 2 · CHAIR", "CHAIR: paper và ours", paper_table(head, rows, 2.0), LEGEND,
                       "CHAIR_S và CHAIR_I tính theo phần trăm, thấp hơn là tốt hơn. 500 ảnh val2014 của paper không được nêu tên, "
-                      "nên mức tuyệt đối lệch tới 5.20 điểm giữa các lần rút ảnh. OPERA LLaVA mới có 200 trên 500 ảnh.")
+                      "nên mức tuyệt đối lệch tới 5.20 điểm giữa các lần rút ảnh. OPERA LLaVA: đủ 500 ảnh, một seed (CHAIR_S 51.20, khoảng 95% từ 46.8 đến 55.6, chứa 49.00).")
     return out
 
 
@@ -522,7 +522,7 @@ def slides_rest(d1: Dict[str, object], d2: Dict[str, object]) -> Dict[str, str]:
     return out
 
 
-SUMMARY_ROWS = (("t1", "Table 1 · POPE accuracy", "dung sai 1.0 điểm"), ("t2", "Table 2 · CHAIR", "dung sai 2.0 điểm; OPERA mới 200/500 ảnh"),
+SUMMARY_ROWS = (("t1", "Table 1 · POPE accuracy", "dung sai 1.0 điểm"), ("t2", "Table 2 · CHAIR", "dung sai 2.0 điểm; OPERA đủ 500 ảnh"),
                 ("t12", "Table 4 và 12 · vị trí truy vấn", "dung sai 1.5; y_(t-1) chưa chạy"),
                 ("t6", "Table 6 · độ trễ", "khác phần cứng: chỉ tỉ lệ so được"),
                 ("t7", "Table 7 · alpha", "ours chỉ adversarial, paper là trung bình ba split"),

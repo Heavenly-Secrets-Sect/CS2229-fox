@@ -2755,3 +2755,26 @@ union of two sessions' draws, not one run). Seed 42.
   the effect is real from one seed, but the prediction was falsifiable and it failed.
 * Direction: positive and larger than the single-pass +1.21 and the paper's +0.7
   (63.8 vs 63.1). Under the 3-seed single-pass runs Fox - Sampling is +0.36 (72.32 vs 71.96).
+
+## V23 — OPERA on CHAIR, the full 500 captions (r34, r38, r41, r42, r43; 2026-11-29)
+
+The rollback implementation (DEVIATIONS 3.13) ran as five chunks on one run file
+(seed 42, greedy, 512 tokens). Chunk 3's first attempt (r39 session 2) hung and was
+re-run in r41; each chunk took 144 to 154 minutes per 100 captions, against the
+planner's 8.1 h upper bound.
+
+| captions scored | CHAIR_S | CHAIR_I |
+|---|---|---|
+| 200 | 49.50 | 12.84 |
+| 300 | 53.33 | 14.60 |
+| 400 | 51.75 | 14.10 |
+| **500** | **51.20** (95% [46.8, 55.6]) | **14.24** |
+| paper (Table 2) | 49.00 | 13.52 |
+
+Recall 78.08%, mean caption 101.6 words. The paper's 49.00 lies inside our interval; our
+point estimate is 2.2 points higher on CHAIR_S and 0.7 on CHAIR_I. One seed, and the
+500 val2014 images are not the paper's (they are not named; CHAIR_S moves 5.20 points
+across draws of them), so the 2.2-point difference is smaller than the image-set
+uncertainty and we do not read it as a gap. Running 200, 300, 400 and 500 in sequence
+showed the estimate wandering by 3.8 points, which is the sampling noise of a
+partial run.
