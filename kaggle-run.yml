@@ -10,7 +10,7 @@ notebook: ml-fox-ci
 sessions: 1
 accelerator: gpu
 internet: true
-budget_hours: 12
+budget_hours: 11.5
 est_hours: 8.1
 
 # Rỗng có chủ ý. run_kaggle_fox.sh tự `pip install -e .`, chặn host không có

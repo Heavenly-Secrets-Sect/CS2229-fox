@@ -36,8 +36,10 @@ from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 REPO = Path(__file__).resolve().parents[1]
 HANDLED = Path.home() / ".cache" / "fox-repro" / "handled_rounds.txt"
 
-#: Kaggle's own cap on one session (docs/CATCHUP.md).
-KAGGLE_SESSION_HOURS = 12.0
+#: Kaggle cuts a session at 12 h (docs/CATCHUP.md), but the BOT refuses a
+#: `budget_hours` above 11.5 with HTTP 400 ("số từ 0.1 đến 11.5"): r40 was released
+#: with 12 and registered nothing. The manifest's limit is the bot's, not Kaggle's.
+KAGGLE_SESSION_HOURS = 11.5
 #: `run_session` stops jobs this long before `budget_hours` (plan.py watchdog).
 WATCHDOG_MARGIN_HOURS = 0.25
 TERMINAL = ("done", "failed", "cancelled")
@@ -70,7 +72,7 @@ def check_manifest(manifest: Dict[str, str], plan: Dict[str, object]) -> List[st
         bad.append(f"manifest est_hours={manifest.get('est_hours')} but the plan totals {total:.2f}")
     budget = float(manifest.get("budget_hours", 0))
     if budget > KAGGLE_SESSION_HOURS:
-        bad.append(f"manifest budget_hours={budget} is over Kaggle's {KAGGLE_SESSION_HOURS} h cap")
+        bad.append(f"manifest budget_hours={budget} is over the bot's {KAGGLE_SESSION_HOURS} h maximum (it answers HTTP 400)")
     plan_budget = float(plan.get("budget_hours", 0))
     if plan_budget > budget - WATCHDOG_MARGIN_HOURS:
         bad.append(f"plan budget {plan_budget} h leaves no room for the {WATCHDOG_MARGIN_HOURS} h "

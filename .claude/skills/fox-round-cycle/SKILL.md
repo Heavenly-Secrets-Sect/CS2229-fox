@@ -77,12 +77,13 @@ left. Look at raw outputs before explaining a gap (Qwen3-VL's 30% "Based" answer
 Remaining work comes from the planner, never from memory:
 
 ```bash
-python3 -m foxrepro.bench.plan plan --order balanced --sessions N --budget-hours 11.5 \
+python3 -m foxrepro.bench.plan plan --order balanced --sessions N --budget-hours 11.0 \
     --round rMM --in-flight <file of job ids still running elsewhere> --out /tmp/plan.json
 ```
 
-* Kaggle's session cap is **12 h**; the watchdog stops jobs at `budget_hours - 0.25`
-  (manifest `budget_hours: 12`). Plan at 11.5 so the last job is not always cut.
+* Kaggle cuts a session at 12 h, but the **bot refuses `budget_hours` above 11.5**
+  (HTTP 400; r40 was released with 12 and registered nothing). The manifest says 11.5
+  and the watchdog stops jobs at `budget_hours - 0.25`, so plan at **11.0**.
 * Parallelise independent work across sessions (`balanced`, N = accounts with quota);
   do not pack everything into one session because the budget grew. Sequential
   dependencies (OPERA chunks share one run file) are the only exception.

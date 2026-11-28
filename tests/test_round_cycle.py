@@ -11,13 +11,13 @@ NOW = 1_800_000_000_000.0
 H = 3.6e6
 
 
-def plan(budget=11.5, est=(8.0, 3.0)):
+def plan(budget=11.0, est=(8.0, 3.0)):
     return {"round": "r40", "budget_hours": budget,
             "sessions": [{"session": i + 1, "est_hours": e} for i, e in enumerate(est)]}
 
 
 def manifest(**kw):
-    m = {"sessions": "2", "est_hours": "11.0", "budget_hours": "12"}
+    m = {"sessions": "2", "est_hours": "11.0", "budget_hours": "11.5"}
     m.update({k: str(v) for k, v in kw.items()})
     return m
 
@@ -38,12 +38,12 @@ class TestManifest(unittest.TestCase):
     def test_est_hours_must_match_the_plan_total(self):
         self.assertTrue(any("est_hours" in b for b in RC.check_manifest(manifest(est_hours=9.9), plan())))
 
-    def test_the_budget_cannot_exceed_kaggles_cap(self):
-        self.assertTrue(any("cap" in b for b in RC.check_manifest(manifest(budget_hours=13), plan())))
+    def test_the_budget_cannot_exceed_the_bots_maximum(self):
+        self.assertTrue(any("maximum" in b for b in RC.check_manifest(manifest(budget_hours=11.6), plan())))
 
     def test_a_plan_without_room_for_the_watchdog_is_flagged(self):
         # r32-r37: plan at 9 h inside a 10 h budget was fine; a plan AT the budget is always cut.
-        self.assertTrue(any("watchdog" in b for b in RC.check_manifest(manifest(), plan(budget=12.0))))
+        self.assertTrue(any("watchdog" in b for b in RC.check_manifest(manifest(), plan(budget=11.5))))
 
     def test_one_session_over_budget_is_flagged(self):
         self.assertTrue(any("session 1" in b for b in RC.check_manifest(

@@ -1,8 +1,8 @@
 {
-  "round": "r40",
+  "round": "r41",
   "order": "balanced",
   "n_sessions": 1,
-  "budget_hours": 11.5,
+  "budget_hours": 11.0,
   "n_calibrated": 0,
   "in_flight_excluded": [],
   "chunks_waiting": [

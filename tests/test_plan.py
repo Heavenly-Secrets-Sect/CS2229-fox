@@ -1717,11 +1717,12 @@ class TestTheKaggleCiManifest(unittest.TestCase):
 
     def test_budget_fits_the_session_wall(self) -> None:
         budget = float(self.manifest["budget_hours"])
-        # Kaggle's own cap (docs/CATCHUP.md). The 10 h in TestSessionBudget is
+        # The BOT's maximum (it answers HTTP 400 above 11.5; Kaggle cuts at 12 h,
+        # docs/CATCHUP.md). The 10 h in TestSessionBudget is
         # a planning convention, not the platform's limit: r32-r37 sessions
         # were stopped at 9.75 h by OUR watchdog (budget 10 minus 15 min), and
         # that was misread as a platform wall.
-        self.assertLessEqual(budget, 12.0)
+        self.assertLessEqual(budget, 11.5)
         for sess in self.frozen["sessions"]:
             with self.subTest(session=sess["session"]):
                 self.assertLessEqual(float(sess["est_hours"]), budget)
