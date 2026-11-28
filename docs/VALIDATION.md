@@ -2702,3 +2702,37 @@ the direction and rough size are right, the landing point is 5 points low. What
 is left unexplained is therefore a gap of the opposite sign (ours below the
 paper's), which points at the prompt, option formatting or sampling at T=1 for
 this arm, not at CircularEval. We make no claim about which.
+
+## V22 — Table 10, Qwen3-VL POPE with the one-word suffix (r39, 2026-11-28)
+
+Not pre-registered: the arm was added **after** the bare-question runs showed
+Qwen3-VL Sampling at 67.8 (paper 86.43) and 902 of 3000 answers equal to the
+single token "Based" (DEVIATIONS 3.25). The diagnosis made one prediction that
+could fail: if the truncated "Based on the image ..." answers are the gap, adding
+"Please answer this question with one word." should bring Sampling to the
+paper's level without any other change.
+
+| POPE-Adversarial, 3 seeds | bare question (r32-r37) | one-word suffix (r39) | paper |
+|---|---|---|---|
+| Sampling accuracy | 67.79 | **87.32** (87.43, 87.13, 87.40) | 86.43 |
+| Fox accuracy | 69.84 | **86.89** (86.90, 86.77, 87.00) | 87.03 |
+| Fox - Sampling | +2.05 | **-0.43** (-0.53, -0.36, -0.40) | +0.60 |
+| Sampling F1 | 74.9 | 87.00 | 85.90 |
+| Fox F1 | 76.1 | 86.54 | 86.57 |
+| yes ratio (Sampling) | 0.79 | 0.47 | n/a |
+| unparsed | 0 | 0 | |
+
+* **The level is explained.** With the suffix the answers are "no" 1579 / "yes"
+  1421 (seed 42), no unparsed, and Sampling lands 0.9 above the paper. The 18-point
+  gap was the prompt, not the model or the harness. Caveat: the suffix was chosen
+  after seeing the gap, so this confirms the diagnosis; it does not validate the
+  paper's prompt, which is not stated.
+* **The Fox effect does not reproduce.** Fox - Sampling is negative on all three
+  seeds, mean -0.43 (90% t-interval about [-0.58, -0.28]), against the paper's
+  +0.60. The +2.05 under the bare question was an artefact of the truncation
+  (Fox moved the "Based" rate), not a gain. The effect is small and the opposite
+  sign; at three seeds and 3000 questions we do not claim more than "no benefit
+  found on this backbone under this prompt".
+* InternVL3 (about 6% truncated answers under the bare question) is not re-run
+  with the suffix (its Fox POPE costs about 5.5 h per seed); its Table 10 rows
+  stay as measured and carry the same caveat.

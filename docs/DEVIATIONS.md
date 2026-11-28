@@ -1814,6 +1814,8 @@ suffix is our choice, not the paper's. Added after results existed, because the
 gap was explained by reading outputs, not by tuning toward the paper's number.
 InternVL3 is not included (its Fox POPE run costs about 5.5 h per seed).
 
+**Result (r39):** Sampling 87.32, Fox 86.89 on POPE-Adversarial (3 seeds) against the paper's 86.43 and 87.03, so the level gap is the prompt; Fox - Sampling is -0.43, not the paper's +0.60 (VALIDATION V22).
+
 ## 4. In the release, absent here
 
 | | Why |
