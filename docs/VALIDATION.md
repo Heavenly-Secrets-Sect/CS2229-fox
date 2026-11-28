@@ -2736,3 +2736,22 @@ paper's level without any other change.
 * InternVL3 (about 6% truncated answers under the bare question) is not re-run
   with the suffix (its Fox POPE costs about 5.5 h per seed); its Table 10 rows
   stay as measured and carry the same caveat.
+
+### V20b, Fox arm scored (2026-11-28): prediction 4 fails
+
+The Fox CircularEval run is now complete (16864 rotation rows; r33 wrote 15442, the
+other 1422 came from r37 session 9 and were merged by `sample_id`, so the file is the
+union of two sessions' draws, not one run). Seed 42.
+
+| | Sampling | VCD | Fox |
+|---|---|---|---|
+| circular overall | 58.05 | 59.24 | **61.34** |
+| single-pass overall (rotation 0) | 71.01 | 71.26 | 72.22 |
+
+* **Prediction 4 fails.** It said `fox - sampling` circular overall lies in [-2.0, +2.5];
+  it is **+3.29**. `|vcd - sampling|` = 1.19 still holds (below 2.5).
+* This is one seed and the run is a two-session union; a single circular run's
+  standard error is about 0.7-0.8, so +3.29 is about four of them. We do not claim
+  the effect is real from one seed, but the prediction was falsifiable and it failed.
+* Direction: positive and larger than the single-pass +1.21 and the paper's +0.7
+  (63.8 vs 63.1). Under the 3-seed single-pass runs Fox - Sampling is +0.36 (72.32 vs 71.96).
