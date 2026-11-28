@@ -1,8 +1,8 @@
 {
-  "round": "r39",
-  "order": "priority",
-  "n_sessions": 2,
-  "budget_hours": 9.0,
+  "round": "r40",
+  "order": "balanced",
+  "n_sessions": 1,
+  "budget_hours": 11.5,
   "n_calibrated": 0,
   "in_flight_excluded": [],
   "chunks_waiting": [
@@ -10,72 +10,6 @@
     "table2_opera:opera:chair:val2014_500:greedy:n400:from300"
   ],
   "jobs": {
-    "table10_qwen3vl_oneword:sampling_qwen3vl:pope:adversarial:q3vl:spnone:pope_causalmm": {
-      "id": "table10_qwen3vl_oneword:sampling_qwen3vl:pope:adversarial:q3vl:spnone:pope_causalmm",
-      "target": "table10_qwen3vl_oneword",
-      "note": "Table 10 Qwen3-VL POPE-Adversarial, one-word suffix",
-      "command": "python -m foxrepro.bench.generate --method sampling_qwen3vl --benchmark pope --split adversarial --model-id Qwen/Qwen3-VL-8B-Instruct --dtype fp16 --device-map auto --seed 42 --decoding sampling --system-prompt none --wrapper released --prompt-template-id pope_causalmm",
-      "est_s": 1518.0,
-      "run_file": "m-sampling_qwen3vl__b-pope__s-adversarial__seed-42__dt-fp16__v-sampling-66c3ff38.jsonl",
-      "n_samples": 3000,
-      "resume_from": 0,
-      "measured": false
-    },
-    "table10_qwen3vl_oneword:fox_qwen3vl:pope:adversarial:q3vl:spnone:pope_causalmm": {
-      "id": "table10_qwen3vl_oneword:fox_qwen3vl:pope:adversarial:q3vl:spnone:pope_causalmm",
-      "target": "table10_qwen3vl_oneword",
-      "note": "Table 10 Qwen3-VL POPE-Adversarial, one-word suffix",
-      "command": "python -m foxrepro.bench.generate --method fox_qwen3vl --benchmark pope --split adversarial --model-id Qwen/Qwen3-VL-8B-Instruct --dtype fp16 --device-map auto --seed 42 --decoding sampling --system-prompt none --wrapper released --prompt-template-id pope_causalmm --mode as_implemented --logit-dtype native",
-      "est_s": 2409.0,
-      "run_file": "m-fox_qwen3vl__b-pope__s-adversarial__seed-42__dt-fp16__v-sampling-66c3ff38.jsonl",
-      "n_samples": 3000,
-      "resume_from": 0,
-      "measured": false
-    },
-    "table10_qwen3vl_oneword:sampling_qwen3vl:pope:adversarial:q3vl:spnone:pope_causalmm:s43": {
-      "id": "table10_qwen3vl_oneword:sampling_qwen3vl:pope:adversarial:q3vl:spnone:pope_causalmm:s43",
-      "target": "table10_qwen3vl_oneword",
-      "note": "Table 10 Qwen3-VL POPE-Adversarial, one-word suffix",
-      "command": "python -m foxrepro.bench.generate --method sampling_qwen3vl --benchmark pope --split adversarial --model-id Qwen/Qwen3-VL-8B-Instruct --dtype fp16 --device-map auto --seed 43 --decoding sampling --system-prompt none --wrapper released --prompt-template-id pope_causalmm",
-      "est_s": 1518.0,
-      "run_file": "m-sampling_qwen3vl__b-pope__s-adversarial__seed-43__dt-fp16__v-sampling-66c3ff38.jsonl",
-      "n_samples": 3000,
-      "resume_from": 0,
-      "measured": false
-    },
-    "table10_qwen3vl_oneword:fox_qwen3vl:pope:adversarial:q3vl:spnone:pope_causalmm:s43": {
-      "id": "table10_qwen3vl_oneword:fox_qwen3vl:pope:adversarial:q3vl:spnone:pope_causalmm:s43",
-      "target": "table10_qwen3vl_oneword",
-      "note": "Table 10 Qwen3-VL POPE-Adversarial, one-word suffix",
-      "command": "python -m foxrepro.bench.generate --method fox_qwen3vl --benchmark pope --split adversarial --model-id Qwen/Qwen3-VL-8B-Instruct --dtype fp16 --device-map auto --seed 43 --decoding sampling --system-prompt none --wrapper released --prompt-template-id pope_causalmm --mode as_implemented --logit-dtype native",
-      "est_s": 2409.0,
-      "run_file": "m-fox_qwen3vl__b-pope__s-adversarial__seed-43__dt-fp16__v-sampling-66c3ff38.jsonl",
-      "n_samples": 3000,
-      "resume_from": 0,
-      "measured": false
-    },
-    "table10_qwen3vl_oneword:sampling_qwen3vl:pope:adversarial:q3vl:spnone:pope_causalmm:s44": {
-      "id": "table10_qwen3vl_oneword:sampling_qwen3vl:pope:adversarial:q3vl:spnone:pope_causalmm:s44",
-      "target": "table10_qwen3vl_oneword",
-      "note": "Table 10 Qwen3-VL POPE-Adversarial, one-word suffix",
-      "command": "python -m foxrepro.bench.generate --method sampling_qwen3vl --benchmark pope --split adversarial --model-id Qwen/Qwen3-VL-8B-Instruct --dtype fp16 --device-map auto --seed 44 --decoding sampling --system-prompt none --wrapper released --prompt-template-id pope_causalmm",
-      "est_s": 1518.0,
-      "run_file": "m-sampling_qwen3vl__b-pope__s-adversarial__seed-44__dt-fp16__v-sampling-66c3ff38.jsonl",
-      "n_samples": 3000,
-      "resume_from": 0,
-      "measured": false
-    },
-    "table10_qwen3vl_oneword:fox_qwen3vl:pope:adversarial:q3vl:spnone:pope_causalmm:s44": {
-      "id": "table10_qwen3vl_oneword:fox_qwen3vl:pope:adversarial:q3vl:spnone:pope_causalmm:s44",
-      "target": "table10_qwen3vl_oneword",
-      "note": "Table 10 Qwen3-VL POPE-Adversarial, one-word suffix",
-      "command": "python -m foxrepro.bench.generate --method fox_qwen3vl --benchmark pope --split adversarial --model-id Qwen/Qwen3-VL-8B-Instruct --dtype fp16 --device-map auto --seed 44 --decoding sampling --system-prompt none --wrapper released --prompt-template-id pope_causalmm --mode as_implemented --logit-dtype native",
-      "est_s": 2409.0,
-      "run_file": "m-fox_qwen3vl__b-pope__s-adversarial__seed-44__dt-fp16__v-sampling-66c3ff38.jsonl",
-      "n_samples": 3000,
-      "resume_from": 0,
-      "measured": false
-    },
     "table2_opera:opera:chair:val2014_500:greedy:n300:from200": {
       "id": "table2_opera:opera:chair:val2014_500:greedy:n300:from200",
       "target": "table2_opera",
@@ -91,18 +25,6 @@
   "sessions": [
     {
       "session": 1,
-      "jobs": [
-        "table10_qwen3vl_oneword:sampling_qwen3vl:pope:adversarial:q3vl:spnone:pope_causalmm",
-        "table10_qwen3vl_oneword:fox_qwen3vl:pope:adversarial:q3vl:spnone:pope_causalmm",
-        "table10_qwen3vl_oneword:sampling_qwen3vl:pope:adversarial:q3vl:spnone:pope_causalmm:s43",
-        "table10_qwen3vl_oneword:fox_qwen3vl:pope:adversarial:q3vl:spnone:pope_causalmm:s43",
-        "table10_qwen3vl_oneword:sampling_qwen3vl:pope:adversarial:q3vl:spnone:pope_causalmm:s44",
-        "table10_qwen3vl_oneword:fox_qwen3vl:pope:adversarial:q3vl:spnone:pope_causalmm:s44"
-      ],
-      "est_hours": 3.27
-    },
-    {
-      "session": 2,
       "jobs": [
         "table2_opera:opera:chair:val2014_500:greedy:n300:from200"
       ],
