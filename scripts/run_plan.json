@@ -1,23 +1,21 @@
 {
-  "round": "r42",
+  "round": "r43",
   "order": "balanced",
   "n_sessions": 1,
   "budget_hours": 11.0,
   "n_calibrated": 0,
   "in_flight_excluded": [],
-  "chunks_waiting": [
-    "table2_opera:opera:chair:val2014_500:greedy:from400"
-  ],
+  "chunks_waiting": [],
   "jobs": {
-    "table2_opera:opera:chair:val2014_500:greedy:n400:from300": {
-      "id": "table2_opera:opera:chair:val2014_500:greedy:n400:from300",
+    "table2_opera:opera:chair:val2014_500:greedy:from400": {
+      "id": "table2_opera:opera:chair:val2014_500:greedy:from400",
       "target": "table2_opera",
-      "note": "OPERA with rollback on CHAIR, samples 300-399 of 500; ~40 h in all",
-      "command": "python -m foxrepro.bench.generate --method opera --benchmark chair --split val2014_500 --model-id llava-hf/llava-1.5-7b-hf --dtype fp16 --device-map auto --seed 42 --decoding greedy --system-prompt llava_v1 --wrapper released --prompt-template-id chair_v1 --limit 400",
+      "note": "OPERA with rollback on CHAIR, samples 400-499 of 500; ~40 h in all",
+      "command": "python -m foxrepro.bench.generate --method opera --benchmark chair --split val2014_500 --model-id llava-hf/llava-1.5-7b-hf --dtype fp16 --device-map auto --seed 42 --decoding greedy --system-prompt llava_v1 --wrapper released --prompt-template-id chair_v1",
       "est_s": 29177.3,
       "run_file": "m-opera__b-chair__s-val2014_500__seed-42__dt-fp16__v-greedy-4a534adb.jsonl",
-      "n_samples": 400,
-      "resume_from": 300,
+      "n_samples": 500,
+      "resume_from": 400,
       "measured": false
     }
   },
@@ -25,7 +23,7 @@
     {
       "session": 1,
       "jobs": [
-        "table2_opera:opera:chair:val2014_500:greedy:n400:from300"
+        "table2_opera:opera:chair:val2014_500:greedy:from400"
       ],
       "est_hours": 8.1
     }
