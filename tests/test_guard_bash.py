@@ -42,6 +42,16 @@ class TestRelease(unittest.TestCase):
     def test_it_finds_the_release_inside_a_chain(self):
         self.assertIsNotNone(G.decide(f"git push -q && gh release create r41 --target {HEAD}", HEAD, BAD))
 
+    def test_a_semicolon_inside_quotes_is_not_a_separator(self):
+        # r41: --notes "...hung; r40..." broke the quote and the target was read as '"$(git'.
+        cmd = ('gh release create r41 --target "$(git rev-parse HEAD)" --title r41 '
+               '--notes "OPERA chunk 3 again (r39 s2 hung; r40 was rejected)"')
+        self.assertIsNone(G.decide(cmd, HEAD, OK))
+        self.assertIn("blocked by preflight", G.decide(cmd, HEAD, BAD))
+
+    def test_a_release_after_a_newline_is_still_seen(self):
+        self.assertIsNotNone(G.decide(f"echo hi\ngh release create r41 --target {HEAD}", HEAD, BAD))
+
     def test_other_gh_commands_are_untouched(self):
         for c in ("gh release view r39", "gh run list --workflow kaggle-run.yml", "gh release list"):
             self.assertIsNone(G.decide(c, HEAD, BAD))

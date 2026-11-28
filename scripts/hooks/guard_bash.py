@@ -19,7 +19,7 @@ import re
 import shlex
 import sys
 from pathlib import Path
-from typing import Callable, List, Optional
+from typing import Callable, Iterator, List, Optional
 
 REPO = Path(__file__).resolve().parents[2]
 ROUND_TAG = re.compile(r"^r\d+$")
@@ -27,28 +27,54 @@ FULL_SHA = re.compile(r"^[0-9a-f]{40}$")
 FORBIDDEN_ADD = re.compile(r"(^|/)\.env($|\.)|\.zip$|\.pdf$|(^|/)runs_inbox(/|$)")
 
 
+_OPERATORS = {";", "&&", "||", "|", "&", "(", ")", "<", ">"}
+
+
 def _segments(command: str) -> List[List[str]]:
-    """Each shell statement as tokens (split on ; && || | and newlines)."""
+    """Each shell statement as tokens, splitting only on operators OUTSIDE quotes.
+
+    A `;` inside --notes "...; ..." is text, not a separator: the first version split
+    on it, broke the quote and mistook `"$(git` for the --target (r41).
+    """
+    lex = shlex.shlex(command, posix=True, punctuation_chars=True)
+    lex.whitespace_split = True
+    lex.commenters = ""
+    try:
+        toks = list(lex)
+    except ValueError:
+        toks = command.split()
     out: List[List[str]] = []
-    for part in re.split(r"&&|\|\||;|\||\n", command):
-        try:
-            toks = shlex.split(part)
-        except ValueError:
-            toks = part.split()
-        if toks:
-            out.append(toks)
+    cur: List[str] = []
+    for t in toks:
+        if t and set(t) <= set("();&|<>"):
+            if cur:
+                out.append(cur)
+            cur = []
+        else:
+            cur.append(t)
+    if cur:
+        out.append(cur)
     return out
+
+
+def _calls(toks: List[str], head: List[str]) -> Iterator[List[str]]:
+    """Arguments of every `head` occurrence in a statement (a newline is only whitespace)."""
+    n = len(head)
+    idx = [i for i in range(len(toks) - n + 1) if toks[i:i + n] == head]
+    for k, i in enumerate(idx):
+        end = idx[k + 1] if k + 1 < len(idx) else len(toks)
+        yield toks[i + n:end]
 
 
 def decide(command: str, head: str,
            preflight: Callable[[str], List[str]]) -> Optional[str]:
     """A reason to block, or None."""
     for toks in _segments(command):
-        if toks[:3] == ["gh", "release", "create"] and len(toks) > 3:
-            tag = next((t for t in toks[3:] if not t.startswith("-")), "")
+        for args in _calls(toks, ["gh", "release", "create"]):
+            tag = next((t for t in args if not t.startswith("-")), "")
             if not ROUND_TAG.match(tag):
                 continue
-            target = next((toks[i + 1] for i, t in enumerate(toks[:-1]) if t == "--target"), None)
+            target = next((args[i + 1] for i, t in enumerate(args[:-1]) if t == "--target"), None)
             if target and not target.startswith("$") and (
                     not FULL_SHA.match(target) or target != head):
                 return (f"release {tag}: --target {target!r} is not the full sha of HEAD "
@@ -59,8 +85,7 @@ def decide(command: str, head: str,
                 return (f"release {tag} blocked by preflight:\n  - " + "\n  - ".join(problems)
                         + "\nFix these, commit and push in an earlier command, run "
                           "`python3 scripts/round_cycle.py test`, then release.")
-        if toks[:2] == ["git", "add"]:
-            args = toks[2:]
+        for args in _calls(toks, ["git", "add"]):
             if "-f" in args or "--force" in args:
                 return "git add -f is blocked: ignored files (results zips, .env) are ignored on purpose"
             bad = [a for a in args if not a.startswith("-") and FORBIDDEN_ADD.search(a)]
