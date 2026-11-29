@@ -896,6 +896,30 @@ closing = ids[THANKS_IDX]
 lst.remove(closing)
 lst.insert(2 + REF_NEW, closing)     # right after the references; the appendix follows
 # papers/ is git-ignored: this deck embeds the paper's own figures
+SERIF = "Times New Roman"      # same family as the LaTeX formulas and the paper
+
+
+def _serif_runs(shapes):
+    for shp in shapes:
+        if shp.shape_type == 6:                       # group
+            _serif_runs(shp.shapes)
+        if getattr(shp, "has_text_frame", False) and shp.has_text_frame:
+            for para in shp.text_frame.paragraphs:
+                for run in para.runs:
+                    run.font.name = SERIF
+        if getattr(shp, "has_table", False) and shp.has_table:
+            for row in shp.table.rows:
+                for cell in row.cells:
+                    for para in cell.text_frame.paragraphs:
+                        for run in para.runs:
+                            run.font.name = SERIF
+
+
+for sl in prs.slides:
+    _serif_runs(sl.shapes)
+for holder in list(prs.slide_layouts) + [prs.slide_master]:
+    _serif_runs(holder.shapes)
+
 out = os.path.join(REPO, "papers", "CS2229_figures_raw.pptx")
 prs.save(out)
 print("saved", out, "slides:", len(prs.slides))
