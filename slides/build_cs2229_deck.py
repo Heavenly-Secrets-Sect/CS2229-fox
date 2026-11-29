@@ -3,7 +3,7 @@
 
 Run: PYTHONPATH=src python3 slides/build_cs2229_deck.py   (TEMPLATE=<path> to use another template).
 The raw output still holds the template's unused media; slides/CS2229_draft.pptx is that file after the
-pptx skill's clean.py. Cover and course name are placeholders ([TÊN MÔN HỌC], [Giảng viên], [Thành viên 2]).
+pptx skill's clean.py. Cover: course CS2229 (Thuật toán và lý thuyết máy học), TS. Lương Ngọc Hoàng, Nguyễn Tuấn Kiệt (26848106), Phan Hoàng Tuấn (26848249).
 
 
 Reuses the template's cover, table of contents and closing slide, builds every content slide on the
@@ -271,6 +271,7 @@ THANKS_IDX = 27
 SRC = {n: prs.slides[i] for n, i in (("cover", 0), ("toc", 1), ("content", 2), ("thanks", THANKS_IDX))}
 LAYOUT = prs.slide_layouts[1]
 page_no = [2]
+MAIN_SLIDES = []    # (title, page) of the numbered main slides, for the detailed table of contents
 PAGES = {}          # TOC key -> page numbers, filled by new_slide from the leading number of each title
 
 
@@ -300,6 +301,8 @@ def new_slide(eyebrow, title, notes):
     key = "A" if eyebrow.startswith("PHỤ LỤC") else (m.group(1) if m else ("ref" if title.startswith("Tài liệu") else None))
     if key:
         PAGES.setdefault(key, []).append(page_no[0])
+    if m and not eyebrow.startswith("PHỤ LỤC"):
+        MAIN_SLIDES.append((title, page_no[0]))
     return s
 
 
@@ -308,14 +311,7 @@ def new_slide(eyebrow, title, notes):
 # --------------------------------------------------------------------------- #
 D1 = P.build()
 D2 = P.build2()
-SECTIONS = [
-    ("1  Bối cảnh", [("", "1")]),
-    ("2  Phương pháp Fox", [("", "2")]),
-    ("3  Thực nghiệm", [("", "3")]),
-    ("4  Kết luận", [("", "4")]),
-    ("Tài liệu tham khảo", [("", "ref")]),
-    ("Phụ lục: hình và bảng bổ sung", [("", "A")]),
-]
+SECTION_NAMES = {"1": "1  Bối cảnh", "2": "2  Phương pháp Fox", "3": "3  Thực nghiệm", "4": "4  Kết luận"}
 
 
 def pages(key):
@@ -329,7 +325,7 @@ for holder in list(prs.slide_layouts) + [prs.slide_master]:
             for para in shp.text_frame.paragraphs:
                 for r in para.runs:
                     if "CS2203" in r.text:
-                        r.text = r.text.replace(OLD_BAND, "CS2229 · [Tên môn học]").replace("CS2203", "CS2229")
+                        r.text = r.text.replace(OLD_BAND, "CS2229 · Thuật toán và lý thuyết máy học").replace("CS2203", "CS2229")
 
 # --------------------------------------------------------------------------- #
 # cover
@@ -337,15 +333,15 @@ for holder in list(prs.slide_layouts) + [prs.slide_master]:
 cov = SRC["cover"]
 for shp in cov.shapes:
     if shp.name == "Course":
-        shp.text_frame.paragraphs[0].runs[0].text = "ĐỒ ÁN MÔN HỌC  ·  CS2229 – [TÊN MÔN HỌC]"
+        shp.text_frame.paragraphs[0].runs[0].text = "ĐỒ ÁN MÔN HỌC  ·  CS2229 – THUẬT TOÁN VÀ LÝ THUYẾT MÁY HỌC"
     elif shp.name == "Title":
         shp.text_frame.paragraphs[0].runs[0].text = "FOX: DISMANTLING PATHOLOGICAL SHORTCUTS"
         shp.text_frame.paragraphs[1].runs[0].text = "GIẢM ẢO GIÁC CHO LVLM  ·  ICML 2026"
     elif shp.name == "Team":
         ps = shp.text_frame.paragraphs
-        ps[0].runs[1].text = "[Giảng viên hướng dẫn]"
+        ps[0].runs[1].text = "TS. Lương Ngọc Hoàng"
         ps[1].runs[1].text = "Nguyễn Tuấn Kiệt  ·  MSHV 26848106"
-        ps[2].runs[0].text = "\t\t\t[Thành viên 2]  ·  MSHV [..........]"
+        ps[2].runs[0].text = "\t\t\tPhan Hoàng Tuấn  ·  MSHV 26848249"
 cov.notes_slide.notes_text_frame.text = "Fox (ICML 2026): khung nhân quả giảm ảo giác đối tượng cho LVLM, không huấn luyện lại."
 
 # --------------------------------------------------------------------------- #
@@ -695,21 +691,25 @@ for shp in list(toc.shapes):
         shp._element.getparent().remove(shp._element)
     elif shp.name == "Text 44":
         shp.text_frame.paragraphs[0].runs[0].text = "CS2229 · Fox"
-for col, items in ((0.89, SECTIONS[:3]), (7.1, SECTIONS[3:])):
-    y = 1.98
-    for head, subs in items:
-        pg = pages(subs[0][1]) if len(subs) == 1 and not subs[0][0] else ""
-        add_text(toc, col, y, 4.7, 0.36, [head], size=22, bold=True, after=0)
-        if pg:
-            add_text(toc, col + 4.25, y, 1.3, 0.36, [pg], size=18, color=INK, align=PP_ALIGN.RIGHT, after=0)
-        y += 0.40
-        for sub, pgn in subs:
-            if not sub:
-                continue
-            add_text(toc, col + 0.4, y, 4.1, 0.34, [sub], size=16, color=INK, after=0)
-            add_text(toc, col + 4.25, y, 1.3, 0.34, [pages(pgn)], size=16, color=INK, align=PP_ALIGN.RIGHT, after=0)
-            y += 0.31
-        y += 0.12
+groups = {}
+for title, pg in MAIN_SLIDES:
+    groups.setdefault(title[0], []).append((re.sub(r"\s*\([^)]*\)\s*$", "", title), pg))
+ref_page = PAGES["ref"][0]
+for col, secs in ((0.89, ["1", "2"]), (7.1, ["3", "4", "ref"])):
+    y = 1.9
+    for k in secs:
+        head = SECTION_NAMES.get(k, "Tài liệu tham khảo")
+        subs = groups.get(k, [])
+        add_text(toc, col, y, 4.7, 0.36, [head], size=20, bold=True, after=0)
+        if not subs:
+            pg_txt = str(ref_page) if k == "ref" else pages(k)
+            add_text(toc, col + 4.9, y, 0.9, 0.36, [pg_txt], size=16, color=INK, align=PP_ALIGN.RIGHT, after=0)
+        y += 0.38
+        for sub, pg in subs:
+            add_text(toc, col + 0.35, y, 4.6, 0.3, [sub], size=13, color=INK, after=0)
+            add_text(toc, col + 4.9, y, 0.9, 0.3, [str(pg)], size=13, color=INK, align=PP_ALIGN.RIGHT, after=0)
+            y += 0.29
+        y += 0.14
 toc.notes_slide.notes_text_frame.text = "• Bối cảnh và bài toán • Phương pháp (Eq. 1–7) • Thiết lập thí nghiệm • Kết quả (có cột Ours) • Ablation • Kết luận"
 
 # --------------------------------------------------------------------------- #
