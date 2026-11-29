@@ -284,7 +284,9 @@ SHIKRA_COST_FACTOR: Dict[str, float] = {"pope": 0.6, "chair": 0.95}
 #: Methods that take ``--mode`` / ``--logit-dtype``.
 #: Table 10 ports: separate NAMES for the same reason as InstructBLIP's.
 RECENT_BACKBONE_METHODS = frozenset({
-    "sampling_qwen3vl", "fox_qwen3vl", "sampling_internvl3", "fox_internvl3"})
+    "sampling_qwen3vl", "fox_qwen3vl", "sampling_internvl3", "fox_internvl3",
+    # DEVIATIONS 3.27: the compared baselines, ported without a GPU run.
+    "vcd_qwen3vl", "sid_qwen3vl", "vcd_internvl3", "sid_internvl3"})
 
 FOX_METHODS = frozenset({"fox", "fox_instructblip", "fox_qwen3vl",
                          "fox_internvl3", "fox_shikra"})
@@ -338,7 +340,9 @@ INSTRUCTBLIP_COST_FACTOR: Dict[str, float] = {"pope": 0.5, "chair": 0.9}
 #: edit and keeps the second branch, which is the point of that control.
 DUAL_BRANCH = frozenset({"fox", "vcd", "sid", "causalmm", "vcd_fox_fusion",
                          "fox_instructblip", "fox_qwen3vl", "fox_internvl3",
-                         "fox_shikra", "vcd_instructblip"})
+                         "fox_shikra", "vcd_instructblip",
+                         "vcd_qwen3vl", "sid_qwen3vl",
+                         "vcd_internvl3", "sid_internvl3"})
 
 #: Methods whose two branches cannot be batched, so the weights are read twice
 #: per token. ICD disturbs the instruction, so the sequences differ in length.

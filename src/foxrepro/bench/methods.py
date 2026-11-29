@@ -1599,6 +1599,101 @@ class InstructBlipICDMethod(_InstructBlipMixin, ICDMethod):
         return info
 
 
+# --------------------------------------------------------------------------- #
+# VCD and SID on Qwen3-VL-8B and InternVL3-8B (docs/DEVIATIONS.md 3.27)
+# --------------------------------------------------------------------------- #
+#: LLaVA's SID keeps ``SID_ATTENTION_RANK`` of its ``SID_REFERENCE_TOKENS``
+#: image tokens. The paper defines no rank for any other backbone, so the same
+#: FRACTION is kept (an assumption, 3.27): the image width of these two
+#: backbones follows the resolution / tile count, and a fixed 100 would be 51%
+#: of a 196-token Qwen3-VL image and 4% of a 12-tile InternVL3 one.
+SID_REFERENCE_TOKENS = 576
+
+
+def scaled_sid_rank(n_image_tokens: int) -> int:
+    """``round(100 / 576 * n)``, never below 1 (a keep-set of 0 is no SID)."""
+    return max(1, round(SID_ATTENTION_RANK / SID_REFERENCE_TOKENS
+                        * int(n_image_tokens)))
+
+
+class _ScaledSidRank:
+    """SID's rank follows the sample's image width instead of being 100.
+
+    The width is read from the sample's own ``input_ids`` with the same
+    ``locate_image_span`` that ``fox_generate`` uses, so the two cannot
+    disagree. ``rank`` is therefore per sample, and what each record carries
+    as ``sid_rank`` is the value that sample ran with; the rule is recorded
+    beside it. ``sid_rank`` is refused as an override: the rank is derived,
+    and a constant would be a different method under the same run key.
+    """
+
+    def __init__(self, cfg: GenConfig) -> None:
+        if "sid_rank" in (cfg.extra or {}):
+            raise ValueError(
+                f"{type(self).name} derives sid_rank from the image width "
+                f"(round(100/576 * n_image_tokens)); it cannot be set")
+        super().__init__(cfg)  # type: ignore[misc]
+        self.rank = None  # type: ignore[assignment]
+        self.n_image_tokens: Optional[int] = None
+
+    def _negative(self, inputs, sample, prompt, generator):
+        start, end = self._attn.locate_image_span(
+            inputs["input_ids"], self._attn.resolve_image_token_id(self.model),
+            None)
+        self.n_image_tokens = end - start + 1
+        self.rank = scaled_sid_rank(self.n_image_tokens)
+        return super()._negative(inputs, sample, prompt, generator)  # type: ignore[misc]
+
+    def _record(self) -> Dict[str, Any]:
+        d = super()._record()  # type: ignore[misc]
+        d["sid_rank_rule"] = "round(100/576 * n_image_tokens), per sample"
+        d["sid_n_image_tokens"] = self.n_image_tokens
+        return d
+
+    def describe(self) -> Dict[str, Any]:
+        info = dict(super().describe())  # type: ignore[misc]
+        # No sample has run when this is read at start-up, and the last one's
+        # rank is not a property of the method.
+        info["resolved_hyperparameters"] = {
+            **info["resolved_hyperparameters"],
+            "sid_rank": "per sample", "sid_n_image_tokens": "per sample"}
+        return info
+
+
+@register_method
+class Qwen3VLVCDMethod(_Qwen3VLMixin, VCDMethod):
+    """VCD on Qwen3-VL-8B: LLaVA's rule, the noise on the patch tensor.
+
+    ``pixel_values`` here is the flat ``[n_patches, 1536]`` tensor, not an
+    image. The noise is elementwise on the normalised values and the
+    patchifier only reshapes, so noising the patches is noising the image.
+    Own name: never pooled with LLaVA's ``vcd``.
+    """
+
+    name = "vcd_qwen3vl"
+
+
+@register_method
+class InternVL3VCDMethod(_InternVL3Mixin, VCDMethod):
+    """VCD on InternVL3-8B: noise on every ``[3, 448, 448]`` tile."""
+
+    name = "vcd_internvl3"
+
+
+@register_method
+class Qwen3VLSIDMethod(_Qwen3VLMixin, _ScaledSidRank, SIDMethod):
+    """SID on Qwen3-VL-8B: CT2S from layer 2 on, rank scaled to the image."""
+
+    name = "sid_qwen3vl"
+
+
+@register_method
+class InternVL3SIDMethod(_InternVL3Mixin, _ScaledSidRank, SIDMethod):
+    """SID on InternVL3-8B: CT2S from layer 2 on, rank scaled to the image."""
+
+    name = "sid_internvl3"
+
+
 @register_method
 class OPERAMethod(_LlavaMethod):
     """OPERA (Huang et al., CVPR 2024): beam search with an over-trust penalty.

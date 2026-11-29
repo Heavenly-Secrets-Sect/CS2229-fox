@@ -1346,7 +1346,7 @@ real checkpoints have not run the benchmark loop.
 | layer window | Table 15 manual windows: Qwen3-VL 3-10, InternVL3 3-11 | the same, read as 0-based and inclusive like LLaVA's `2-15`; the paper does not say | an off-by-one moves the window by one layer |
 | head score | Eq. 4 | Eq. 4 with `m_sys` (the image is never at key 0 in these templates, so `m_sys` is defined) | none |
 | image span | n/a | `locate_image_span` on each sample's real `input_ids`, `expected_width=None`; varies per sample and is recorded as `image_span` | none, but token counts (hence cost and memory) vary |
-| VCD, SID rows | in Table 10 | **not ported** | Table 10 can only be read as Sampling vs Fox |
+| VCD, SID rows | in Table 10 | ported without a GPU run, see 3.27 (no job is planned yet) | until they run, Table 10 can only be read as Sampling vs Fox |
 | eos | n/a | `fox_generate` now stops on the union of the text config's and generation config's eos ids | Qwen-family ids differ between the two; for LLaVA the set is `{2}` as before |
 
 Two changes to the shared decode loop (`fox/attention.py`), both neutral for
@@ -1832,6 +1832,49 @@ produced a number.
    the one cell with a paper value and no run of ours.
 
 About 62 GPU-h in nine sessions of at most 8.4 h.
+
+### 3.27 VCD and SID on Qwen3-VL-8B and InternVL3-8B (code only, no run)
+
+Paper Table 10 has VCD and SID rows for both backbones; 3.19 left them out. They are now ported as
+`vcd_qwen3vl`, `sid_qwen3vl`, `vcd_internvl3`, `sid_internvl3`: own names, never pooled with
+LLaVA's `vcd` / `sid`, classified as dual-branch recent-backbone methods in `bench/plan.py`
+(not Fox methods: no `--mode`). **No job is in `PLAN`.** Everything below was written against
+tiny real `Qwen3VL` / `InternVL` models (`tests/test_recent_contrastive.py`); there is no
+reference code for either method on either backbone, and no GPU was available.
+
+| Item | Source | Here |
+|---|---|---|
+| VCD rule, alpha=1.0, beta=0.1, noise step 500, sigmoid schedule | LLaVA's `vcd` (the release) | unchanged; **ASSUMED** to be what the paper's Table 10 used (it states no backbone-specific value we found) |
+| VCD noise target | n/a | the processor's normalised `pixel_values`, elementwise. For Qwen3-VL that is the flat `[n_patches, 1536]` tensor; patchifying only reshapes, so this equals noising the image. InternVL3: every `[3, 448, 448]` tile |
+| VCD batching | n/a | rows `[clean ; noised]` on dim 0, same `input_ids`, `image_grid_thw` repeated per row; `fox_generate` now refuses a `pixel_values_do` whose shape differs |
+| SID mechanism | LLaVA's `sid`: CT2S from layer 2, ranking read at layer 1, `cd_alpha=0.5`, keep the LEAST attended | `fox_generate`'s CT2S unchanged and already model-agnostic (span from `locate_image_span`); same defaults |
+| SID rank | 100 of 576 (LLaVA); **not defined for these backbones** | **ASSUMED**: `rank = round(100/576 * n_image_tokens)`, at least 1, recomputed per sample (34 at 196 Qwen3-VL tokens, 44 at 256, i.e. one InternVL3 tile; a 6-tile InternVL3 image keeps about 267). Recorded per record as `sid_rank`, with `sid_n_image_tokens` and `sid_rank_rule`; `sid_rank` cannot be passed as an override |
+| `agg_layer = 2` | LLaVA (32 layers) | **ASSUMED** unchanged on Qwen3-VL (36 layers) and InternVL3 (a Qwen2.5-7B decoder, 28 layers; both counts are from the `plan.py` comment, not re-checked); not scaled with depth |
+| prompt, windows | 3.19 | the chat template of 3.19; `eager_layers` stay at the default because the head edit is off |
+
+Verified by tests (tiny models, CPU): the prefill's `pixel_values` is `[clean ; noised]`, the second
+half equals an independent `add_diffusion_noise` with the per-sample seed, `input_ids` and grid rows
+are identical, the two rows' logits differ, and a stubbed identity noise makes them equal (so the
+test can fail); the noised tensor keeps shape and dtype (fp32 and fp16); SID's mask handed to the
+attention kernel from layer 2 on hides every image key from the last query on branch 2 except the
+`rank` that the test recomputes from layer 1's own q/k as the least attended (prefill and decode),
+branch 1 sees all, and the `sid_keep_most` control keeps the opposite set; per-sample rank and
+provenance fields; refusals (LLaVA system prompt, `noise_step`, `sid_rank`, wrong checkpoint);
+`@torch.inference_mode()` still directly above `def fox_generate`.
+
+**NOT verified, only reasoned:** (1) that either method behaves on the real checkpoints: processor
+output, real image widths, memory on 2 x T4 (SID adds a cloned additive mask `[2,1,Q,K]` per layer
+transiently, VCD no eager layer at all; both are on the existing path, but InternVL3's 3.3k-token
+prompts were the r24-r26 OOM case and these arms have not run there); (2) Qwen3-VL's DeepStack (from
+memory of the HF implementation, not checked here) adds extra visual features to the hidden states
+at image positions in the first decoder layers, i.e. around CT2S's ranking layer (1) and `agg_layer` (2); whether CT2S's ranking read at layer 1
+means the same thing there as in LLaVA is untested; (3) InternVL3 dynamic tiling: a different tile
+count per image makes the width, and with it the SID rank, vary widely, and whether the paper meant
+a fixed tile count is unknown; the tile stack is concatenated on dim 0, and the tiny test uses one
+token per tile, not 256; (4) mrope: decode passes no attention mask and relies on `cache_position`
+(3.21), and SID edits the mask the model builds, which the tiny Qwen3-VL accepts, nothing more;
+(5) the paper's own SID / VCD settings for these rows (including whether it ran SID greedy, as SID's
+harness does) are unknown, so a gap to the paper's rows is not evidence of a bug either way.
 
 ## 4. In the release, absent here
 
