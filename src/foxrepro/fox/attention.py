@@ -1795,8 +1795,18 @@ def fox_generate(
         # doubled here: ids2 has one row and the shapes have to agree.
         px2 = pixel_values
     elif pixel_values_do is not None:
-        # VCD: row 0 sees the clean image, row 1 the corrupted one.
-        px2 = torch.cat([pixel_values, pixel_values_do.to(device)], dim=0)
+        # VCD: row 0 sees the clean image, row 1 the corrupted one. Same
+        # shape is what keeps the two rows on one image grid: Qwen3-VL's
+        # flat patches and InternVL3's tile stack are both concatenated on
+        # dim 0, and the side inputs (image_grid_thw) are repeated per row,
+        # so a different patch/tile count would put row 1's features under
+        # row 0's placeholders.
+        if pixel_values_do.shape != pixel_values.shape:
+            raise ValueError(
+                f"pixel_values_do {tuple(pixel_values_do.shape)} must have "
+                f"the shape of pixel_values {tuple(pixel_values.shape)}: "
+                "both rows share input_ids and the image grid")
+        px2= torch.cat([pixel_values, pixel_values_do.to(device)], dim=0)
     else:
         px2 = pixel_values.repeat(2, *([1] * (pixel_values.dim() - 1)))
 

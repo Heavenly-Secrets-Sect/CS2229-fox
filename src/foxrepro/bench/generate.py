@@ -478,6 +478,7 @@ _GPU_METHODS = frozenset({
     "vcd_fox_fusion", "sampling_instructblip", "fox_instructblip",
     "vcd_instructblip", "icd_instructblip",
     "sampling_qwen3vl", "fox_qwen3vl", "sampling_internvl3", "fox_internvl3",
+    "vcd_qwen3vl", "sid_qwen3vl", "vcd_internvl3", "sid_internvl3",
     "sampling_shikra", "fox_shikra",
 })
 
