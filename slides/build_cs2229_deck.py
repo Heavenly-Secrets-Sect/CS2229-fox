@@ -217,6 +217,50 @@ def fmt(v):
     return "–" if v is None else f"{v:.2f}".replace(".", ",")
 
 
+def panel(name):
+    return os.path.join(FIG, "panels", f"{name}.png")
+
+
+def figpath(n):
+    return os.path.join(FIG, f"fig_{n:02d}.png")
+
+
+def fig_slide(eyebrow, title, img, descr, cap, bullets, notes, ours=None, fw=7.7):
+    """One figure, one idea: the picture on the left, the paper's reading of it on the right."""
+    s = new_slide(eyebrow, title, notes)
+    add_pic(s, img, 0.89, 1.95, fw, 4.5, descr)
+    caption(s, 0.89, 6.5, fw, cap)
+    if bullets:
+        x = 0.89 + fw + 0.25
+        w = 12.45 - x
+        add_card(s, x, 1.95, w, 4.5, STRIP)
+        add_text(s, x + 0.2, 2.1, w - 0.4, 3.2, bullets, size=16, color=NAVY, bullet=True, after=8)
+        if ours:
+            add_text(s, x + 0.2, 5.4, w - 0.4, 1.0, [[("Ours: ", {"bold": True, "color": BLUE}), (ours, {})]], size=15, color=NAVY, after=0)
+    return s
+
+
+def pe_table(s, groups, rows, tol, y=1.95, first_w=2.6, size=15, row_h=0.42, name=None):
+    """Paper | Ours pair of columns per group. rows: (label, [(paper, (ours, n) | None) ...])."""
+    w = 11.56
+    n = len(groups)
+    rr = [[""] + [g if k == 0 else "" for g in groups for k in (0, 1)], [""] + ["Paper", "Ours"] * n]
+    for label, pairs in rows:
+        row = [label]
+        for pv, o in pairs:
+            ov = o[0] if isinstance(o, tuple) else o
+            row += [(fmt(pv), {"color": GREY, "bold": False}), (fmt(ov), {"bold": True, "fill": tint(pv, ov, tol) or "FFFFFF"})]
+        rr.append(row)
+    cw = [first_w] + [(w - first_w) / (2 * n)] * (2 * n)
+    tbl = add_table(s, 0.89, y, w, cw, rr, header_rows=2, size=size, row_h=row_h, name=name)
+    for g in range(n):
+        tbl.cell(0, 1 + 2 * g).merge(tbl.cell(0, 2 + 2 * g))
+    return tbl
+
+
+LEG = "Nền ô Ours: xanh lệch ≤ dung sai, vàng ≤ 3 lần, đỏ hơn; “–”: paper hoặc nhóm không có số."
+
+
 # --------------------------------------------------------------------------- #
 # deck frame
 # --------------------------------------------------------------------------- #
@@ -228,24 +272,6 @@ THANKS_IDX = 27
 SRC = {n: prs.slides[i] for n, i in (("cover", 0), ("toc", 1), ("content", 2), ("thanks", THANKS_IDX))}
 LAYOUT = prs.slide_layouts[1]
 page_no = [2]
-NOTES = {
-    "1.1 Phát biểu bài toán": "• Đầu vào X = (X_vis, X_sys, X_txt)\n• Đầu ra Y = {y_1..y_L}, P(y_t | X, y_<t) = Softmax(F_θ(X, y_<t))\n• Ảo giác đối tượng: ∃ o ∈ Obj(Y), o ∉ Obj(X_vis)\n• Hình 11: ví dụ POPE, LLaVA / InstructBLIP / Shikra trả lời có, Fox trả lời không",
-    "1.2 Fox: ý tưởng của paper": "• Fig 1a: bằng chứng ngược giả định cường độ chú ý ảnh quá thấp\n• Fig 1b: đường tắt bệnh lý, đỉnh chú ý ở system prompt\n• Fig 1c: can thiệp có chọn lọc vào các head rủi ro thay vì tăng chú ý thô\n• Fig 2: mô hình nhân quả X_sys → H_R → Y; Fox áp do(H_R)",
-    "2.1 Chẩn đoán head rủi ro": "• Eq 2: m_sys = khối lượng chú ý lên token system prompt, trung bình trên tập query Q\n• Eq 3: H_vis = entropy của chú ý chuẩn hóa trên token ảnh\n• Eq 4: S = m_sys · H_vis\n• Chọn top-k head theo S (k = 0,45 ở LLaVA-1.5), layer sớm đến giữa, tại x_last và y_(t−1)",
-    "2.1 Bằng chứng của paper cho chẩn đoán": "• Fig 3: ROC của S, AUC ≈ 0,818; phân bố S của mẫu đúng và mẫu ảo giác\n• Fig 7: độ mạnh chẩn đoán của H_vis theo layer; khung đỏ là vùng can thiệp",
-    "2.2 Tổng quan Fox": "• Fig 4, ba bước: (1) chẩn đoán nút rủi ro, (2) can thiệp logit bằng bão hòa số học, (3) giải mã thích nghi\n• Eq 1: Y_final ~ Softmax(f_gate(z_obs, z_do))",
-    "2.3 Can thiệp và hợp nhất hai nhánh": "• Eq 5: L̃ = Π_dtype(L − γ) cho head thuộc H_R, giữ nguyên head khác; Ã = Softmax(L̃)\n• Eq 6: d_t = JSD(P_obs ‖ P_do) trên tập ứng viên V_t (ngưỡng β)\n• Eq 7: λ_t = α nếu d_t < τ_JS, ngược lại d_t\n• z_final = z_obs + λ_t · z_do\n• Mặc định α = 2, β = 0,1, τ_JS = 0,2, γ ≈ 10⁴; paper báo chi phí 1,87×",
-    "3.1 Benchmark và độ đo": "• POPE: 3 split (random, popular, adversarial), Accuracy và F1\n• CHAIR: CHAIR_S, CHAIR_I, 500 ảnh COCO val2014\n• MME, MMBench, MathVista\n• Backbone: LLaVA-1.5, InstructBLIP, Shikra; Qwen3-VL, InternVL3 ở Table 10",
-    "3.1 Độ đo dưới dạng công thức": "• POPE: (I, q_o) ↦ ŷ ∈ {Yes, No}; Acc, F1\n• CHAIR_S = số caption có vật thể bịa / số caption\n• CHAIR_I = số vật thể bịa / số vật thể được nêu",
-    "4.1 POPE trên LLaVA-1.5 (Table 1)": "• Paper vs Ours, từng split\n• Fox − Sampling (Adversarial): paper +5,16, ours +5,03\n• Nền ô: xanh lệch ≤ 1 điểm, vàng ≤ 3, đỏ hơn\n• VCD, ICD, CausalMM, SID: Ours do nhóm tự cài hoặc chạy lại",
-    "4.1 CHAIR trên LLaVA-1.5 (Table 2)": "• Fox: CHAIR_S 46,82 (Ours) so với 46,40 (paper)\n• Sampling: 53,96 so với 57,60; hiệu ứng −6,98 so với −11,20\n• Tập 500 ảnh của paper không nêu tên; năm lần rút ảnh cho CHAIR_S dịch 5,20 điểm",
-    "4.2 Các backbone khác (Table 1, 10)": "• Hiệu ứng Fox − Sampling, POPE-Adversarial\n• LLaVA-1.5 và InstructBLIP cùng dấu với paper; Shikra ngược dấu\n• Qwen3-VL: câu lệnh trả lời một từ\n• InternVL3: câu hỏi trần",
-    "4.3 MME, MMBench và MathVista": "• MME: fox off − Fox = +58,4 (10 seed)\n• MMBench: Fox − Sampling +0,36 (paper +0,7); CircularEval đang chạy thêm seed\n• MathVista: −0,94 (paper +0,63)",
-    "4.3 MME (Figure 5)": "• Fig 5: điểm MME theo tập con trên LLaVA-1.5 và InstructBLIP\n• Ours: bộ chấm MME tự viết; fox off − Fox = +58,4",
-    "5.1 Ablation: chọn head và cổng JSD": "• Fig 8: head chẩn đoán hơn head ngẫu nhiên theo K (ΔMean Acc, ΔMean F1)\n• Fig 19: bỏ cổng JSD làm mất thông tin ngữ cảnh trong caption\n• Ours: head ngẫu nhiên kém 0,49 trên +5,03",
-    "5.2 Độ nhạy siêu tham số": "• Fig 9: CHAIR_S, CHAIR_I, F1 theo k, τ_JS, β trên LLaVA-1.5\n• Fig 16, 17: InstructBLIP và Shikra (phụ lục)",
-    "6 Kết luận": "• Chẩn đoán head rủi ro bằng S = m_sys · H_vis\n• Can thiệp logit bằng bão hòa, không huấn luyện lại\n• Hợp nhất hai nhánh bằng cổng JSD\n• Kết quả trên POPE, CHAIR, MME",
-}
 PAGES = {}          # TOC key -> page numbers, filled by new_slide from the leading number of each title
 
 
@@ -270,8 +296,8 @@ def new_slide(eyebrow, title, notes):
     r = t.text_frame.paragraphs[0].add_run()
     r.text = title
     set_run(r, 30, NAVY, True)
-    s.notes_slide.notes_text_frame.text = NOTES.get(title, notes)
-    m = re.match(r"(\d(?:\.\d)?)\s", title)
+    s.notes_slide.notes_text_frame.text = notes
+    m = re.match(r"(\d)(?:\.\d+)?\s", title)
     key = m.group(1) if m else ("ref" if title.startswith("Tài liệu") else ("A" if title.startswith("Phụ lục") else None))
     if key:
         PAGES.setdefault(key, []).append(page_no[0])
@@ -282,17 +308,16 @@ def new_slide(eyebrow, title, notes):
 # data
 # --------------------------------------------------------------------------- #
 D1 = P.build()
+D2 = P.build2()
 SECTIONS = [
-    ("1  Bối cảnh và bài toán", [("1.1  Phát biểu bài toán", "1.1"), ("1.2  Fox: ý tưởng của paper", "1.2")]),
-    ("2  Phương pháp", [("2.1  Chẩn đoán head rủi ro", "2.1"), ("2.2  Tổng quan Fox", "2.2"),
-                        ("2.3  Can thiệp và hợp nhất hai nhánh", "2.3")]),
-    ("3  Thiết lập thí nghiệm", [("3.1  Benchmark và độ đo", "3.1")]),
-    ("4  Kết quả thực nghiệm", [("4.1  POPE và CHAIR trên LLaVA-1.5", "4.1"), ("4.2  Các backbone khác", "4.2"),
-                                ("4.3  MME, MMBench, MathVista", "4.3")]),
-    ("5  Phân tích và ablation", [("5.1  Chọn head và cổng JSD", "5.1"), ("5.2  Độ nhạy siêu tham số", "5.2")]),
+    ("1  Mở đầu", [("", "1")]),
+    ("2  Công trình liên quan", [("", "2")]),
+    ("3  Bài toán (Preliminary)", [("", "3")]),
+    ("4  Phương pháp Fox", [("", "4")]),
+    ("5  Thực nghiệm", [("", "5")]),
     ("6  Kết luận", [("", "6")]),
     ("Tài liệu tham khảo", [("", "ref")]),
-    ("Phụ lục: hình trong paper", [("", "A")]),
+    ("Phụ lục: hình và bảng bổ sung", [("", "A")]),
 ]
 
 
@@ -327,269 +352,309 @@ for shp in cov.shapes:
 cov.notes_slide.notes_text_frame.text = "Fox (ICML 2026): khung nhân quả giảm ảo giác đối tượng cho LVLM, không huấn luyện lại."
 
 # --------------------------------------------------------------------------- #
-# 1.1  problem formulation
+# paper flow: 1 Introduction
 # --------------------------------------------------------------------------- #
-s = new_slide("1 · BỐI CẢNH VÀ BÀI TOÁN", "1.1 Phát biểu bài toán",
-              "Đây là phần Problem Formulation của paper, viết lại thành đầu vào và đầu ra. Đầu vào là một đầu vào đa phương thức X chia thành ba phần: ảnh X_vis, "
-              "chỉ dẫn hệ thống X_sys, và lịch sử văn bản X_txt. Đầu ra là chuỗi token Y sinh tự hồi quy, mỗi token có xác suất bằng softmax của mô hình. Ảo giác đối tượng là khi Y nêu một vật thể "
-              "mà ảnh không có. Hình bên phải là ví dụ POPE của paper: LLaVA, InstructBLIP và Shikra trả lời có cho vật thể không tồn tại, còn Fox trả lời không.")
-rows = (("Đầu vào", "ảnh · chỉ dẫn hệ thống (system prompt) · lịch sử văn bản", "f_input"),
-        ("Đầu ra", "chuỗi token, sinh tự hồi quy", "f_output"),
-        ("Mô hình", "xác suất token kế tiếp", "f_decode"),
-        ("Ảo giác", "vật thể được nêu nhưng ảnh không có", "f_hallu"))
+EB1, EB2, EB3, EB4, EB5, EB6 = "1 · MỞ ĐẦU", "2 · CÔNG TRÌNH LIÊN QUAN", "3 · BÀI TOÁN (PRELIMINARY)", "4 · PHƯƠNG PHÁP FOX", "5 · THỰC NGHIỆM", "6 · KẾT LUẬN"
+
+# 1.1 ------------------------------------------------------------------------
+s = new_slide(EB1, "1.1 Ảo giác đối tượng trong LVLM",
+              "• LVLM mô tả hoặc trả lời nêu vật thể không có trong ảnh\n• Hướng suy luận (inference-time): PAI, VCD, ICD, OPERA, SID\n• Fox: không huấn luyện lại, can thiệp khi giải mã")
+add_text(s, 0.89, 1.95, 11.5, 0.4, ["Định nghĩa"], size=20, bold=True, color=BLUE, after=0)
+formula(s, "f_hallu", 0.89, 2.45, 11.0, scale=1.4, align="center")
+add_card(s, 0.89, 3.7, 11.56, 2.7, STRIP)
+add_text(s, 1.14, 3.85, 11.1, 2.5,
+         ["LVLM sinh văn bản nêu vật thể không có trong ảnh (object hallucination)",
+          "Hướng phổ biến lúc suy luận: tăng chú ý thị giác (PAI), tương phản đầu vào (VCD, ICD), phạt tự tin quá mức (OPERA, SID)",
+          "Fox: không huấn luyện lại; can thiệp có chọn lọc vào cấu trúc chú ý lúc giải mã"], size=18, color=NAVY, bullet=True, after=10)
+
+# 1.2 ------------------------------------------------------------------------
+s = new_slide(EB1, "1.2 Giả định cường độ chú ý",
+              "• Giả định: ảo giác do chú ý thị giác quá ít\n• m_V,tail: khối lượng chú ý lên token ảnh, trung bình trên `tail` bước giải mã cuối\n• Câu hỏi: mẫu ảo giác có m_V,tail thấp hơn mẫu đúng không?")
+add_text(s, 0.89, 1.95, 11.56, 3.0,
+         ["Giả định (attention intensity assumption): ảo giác xuất hiện khi mô hình chú ý quá ít vào ảnh",
+          "Hệ quả của giả định: tăng chú ý thị giác (PAI), hoặc triệt prior ngôn ngữ (VCD)",
+          "m_V,tail = khối lượng chú ý lên token ảnh, trung bình trên `tail` bước giải mã cuối",
+          "Câu hỏi kiểm tra: mẫu ảo giác có m_V,tail thấp hơn mẫu đúng không?"], size=22, color=NAVY, bullet=True, after=14)
+
+# 1.3 ------------------------------------------------------------------------
+fig_slide(EB1, "1.3 Phản chứng cho giả định (Figure 1a)", panel("fig_01a"), "Figure 1a: m_V,tail của mẫu đúng và mẫu ảo giác",
+          "Hình 1(a) của paper", ["Boxplot và histogram của m_V,tail chồng lên nhau", "Không có khác biệt có ý nghĩa thống kê giữa mẫu đúng và mẫu ảo giác", "Cường độ chú ý thị giác toàn cục không phân biệt được ảo giác"],
+          "• Fig 1a: boxplot và histogram m_V,tail của mẫu đúng (Faithful) và ảo giác (Hallucinated)\n• Hai phân bố chồng lên nhau: cường độ toàn cục không phân biệt\n• Chi tiết ở Appendix A.1")
+
+# 1.4 ------------------------------------------------------------------------
+fig_slide(EB1, "1.4 Hai cửa sổ tính m_V,tail (Figure 12)", figpath(12), "Figure 12: phân bố m_V,tail với cửa sổ làm mượt (tail=32) và tức thời (tail=1)",
+          "Hình 12 của paper (Appendix A.1)", ["(a) cửa sổ làm mượt, tail = 32: hiệu H − N = +0,0013", "(b) cửa sổ tức thời, tail = 1: hiệu H − N = +0,0018", "Cả hai cửa sổ đều chồng lên nhau"],
+          "• Fig 12a: tail=32, Normal 0,1653 ± 0,0086; Hallucination 0,1666 ± 0,0072\n• Fig 12b: tail=1, Normal 0,1049; Hallucination 0,1067\n• Kết luận như Fig 1a", fw=7.9)
+
+# 1.5 ------------------------------------------------------------------------
+fig_slide(EB1, "1.5 Đỉnh chú ý ở system prompt (Figure 1b)", panel("fig_01b"), "Figure 1b: xác suất chú ý theo vị trí token, đỉnh ở vùng system",
+          "Hình 1(b) của paper", ["Đỉnh chú ý nằm ở token system prompt (vùng System): đường tắt bệnh lý", "Global boost (PAI) không loại bỏ đỉnh này", "Inset: vùng system phóng to, so Baseline, Global boost, Ours"],
+          "• Fig 1b: attention probability theo vị trí token tại bước quyết định\n• Vùng System, Image Tokens, User Query\n• Pathological shortcut: đỉnh ở system tokens\n• Global boost không xoá đỉnh; Ours giảm đỉnh", fw=8.8)
+
+# 1.6 ------------------------------------------------------------------------
+fig_slide(EB1, "1.6 Can thiệp có chọn lọc (Figure 1c)", panel("fig_01c"), "Figure 1c: tăng chú ý thô so với can thiệp cấu trúc tại các mediator rủi ro",
+          "Hình 1(c) của paper", ["Baseline: tăng chú ý thô trên mọi head và layer", "Ours: can thiệp phẫu thuật tại các mediator rủi ro (risky mediators)", "Các head còn lại giữ nguyên"],
+          "• Fig 1c: Baseline (coarse attention boosting) so với Ours (surgical causal intervention)\n• Chỉ các head rủi ro bị can thiệp", fw=8.8)
+
+# 1.7 ------------------------------------------------------------------------
+s = new_slide(EB1, "1.7 Đóng góp của paper",
+              "• Chẩn đoán: m_sys, H_vis, điểm S\n• Can thiệp: bão hoà logit attention\n• Hợp nhất: cổng JSD giữa P_obs và P_do")
+items = (("Chẩn đoán", "Xác định head rủi ro bằng điểm kết hợp S = m_sys · H_vis, tại bước quyết định"),
+         ("Can thiệp", "Bão hoà logit attention của head rủi ro: L̃ = Π_dtype(L − γ)"),
+         ("Hợp nhất", "Hai nhánh P_obs và P_do hoà giải bằng cổng dựa trên JSD"))
+for k, (head, body) in enumerate(items):
+    y = 2.0 + k * 1.5
+    add_card(s, 0.89, y, 11.56, 1.3)
+    add_badge(s, 1.1, y + 0.4, str(k + 1))
+    add_text(s, 1.85, y + 0.12, 10.3, 0.45, [head], size=24, bold=True, after=0)
+    add_text(s, 1.85, y + 0.65, 10.3, 0.55, [body], size=18, color=INK, after=0)
+
+# 2 --------------------------------------------------------------------------
+s = new_slide(EB2, "2.1 Công trình liên quan",
+              "• Suy luận: VCD, ICD, OPERA, SID, PAI\n• Phân tích nhân quả: CausalMM, Huang et al. 2024a\n• Khác biệt: Fox can thiệp bên trong mạng, ở mức head")
+cols = (("Giải mã lúc suy luận", ["VCD, ICD: tương phản đầu vào", "OPERA: phạt tự tin quá mức", "SID: tự xem xét lại", "PAI: tăng chú ý thị giác"]),
+        ("Phân tích nhân quả", ["CausalMM", "Huang et al. 2024a", "Phản thực ở mức đầu vào"]),
+        ("Fox", ["Can thiệp bên trong mạng", "Chọn lọc ở mức head", "Không huấn luyện lại"]))
+for k, (head, body) in enumerate(cols):
+    x = 0.89 + k * 3.92
+    add_card(s, x, 2.0, 3.72, 4.2)
+    add_text(s, x + 0.25, 2.15, 3.3, 0.5, [head], size=21, bold=True, color=BLUE, after=0)
+    add_text(s, x + 0.25, 2.85, 3.3, 3.2, body, size=17, color=NAVY, bullet=True, after=8)
+
+# 3 --------------------------------------------------------------------------
+s = new_slide(EB3, "3.1 Đầu vào và đầu ra",
+              "• Đầu vào X = (X_vis, X_sys, X_txt)\n• Đầu ra Y = {y_1..y_L}, sinh tự hồi quy\n• P(y_t | X, y_<t) = Softmax(F_θ(X, y_<t))")
 y = 1.95
-for label, note, name in rows:
-    add_text(s, 0.89, y, 1.6, 0.4, [label], size=18, bold=True, color=BLUE, after=0)
-    add_text(s, 2.55, y + 0.02, 5.4, 0.4, [note], size=14, color=GREY, after=0)
-    h = formula(s, name, 0.89, y + 0.42, 7.1, scale=1.25)
-    y += 0.42 + h + 0.22
-fig(s, 11, 8.3, 1.95, 4.15, 4.4, "ví dụ POPE: LLaVA, InstructBLIP, Shikra trả lời có cho vật thể không tồn tại, Fox trả lời không")
-caption(s, 8.3, 6.4, 4.15, "Hình 11 của paper: ví dụ POPE (chữ đỏ: ảo giác)")
+for label, note, name in (("Đầu vào", "ảnh · chỉ dẫn hệ thống (system prompt) · lịch sử văn bản", "f_input"),
+                          ("Đầu ra", "chuỗi token, sinh tự hồi quy", "f_output"),
+                          ("Mô hình", "xác suất token kế tiếp", "f_decode")):
+    add_text(s, 0.89, y, 1.8, 0.4, [label], size=20, bold=True, color=BLUE, after=0)
+    add_text(s, 2.8, y + 0.03, 9.0, 0.4, [note], size=16, color=GREY, after=0)
+    y += 0.5 + formula(s, name, 0.89, y + 0.5, 11.0, scale=1.5, align="center") + 0.3
 
-# --------------------------------------------------------------------------- #
-# 1.2  Fox idea
-# --------------------------------------------------------------------------- #
-s = new_slide("1 · BỐI CẢNH VÀ BÀI TOÁN", "1.2 Fox: ý tưởng của paper",
-              "Hình bên trái là Figure 1 của paper. Phần a là bằng chứng ngược với giả định rằng ảo giác do chú ý ảnh quá ít. Phần b chẩn đoán đường tắt bệnh lý: đỉnh chú ý nằm ở system prompt. "
-              "Phần c so sánh với cách tăng chú ý thô: Fox can thiệp có chọn lọc vào các nút rủi ro. Hình bên phải là Figure 2, mô hình nhân quả: đường tắt từ chỉ dẫn hệ thống qua head rủi ro H_R đến đầu ra, "
-              "và Fox cắt đường đó bằng toán tử do. Công thức bên dưới viết hai đường: đường tắt và đường trung thực qua ảnh.")
-fig(s, 1, 0.89, 1.95, 4.5, 4.4, "bằng chứng ngược với giả định cường độ chú ý, đường tắt bệnh lý ở system prompt, và can thiệp có chọn lọc")
-caption(s, 0.89, 6.4, 4.5, "Hình 1 của paper")
-fig(s, 2, 5.7, 1.95, 6.75, 2.5, "mô hình nhân quả: quan sát (đường tắt từ X_sys qua H_R) và can thiệp do(H_R)")
-caption(s, 5.7, 4.45, 6.75, "Hình 2 của paper: mô hình nhân quả, quan sát và can thiệp")
-formula(s, "f_shortcut", 5.7, 5.0, 6.75, scale=1.05, align="center")
-add_text(s, 5.7, 6.1, 6.75, 0.6, ["Fox cắt đường tắt bằng toán tử do(H_R), không huấn luyện lại mô hình"], size=16, color=INK, after=0)
+s = new_slide(EB3, "3.2 Attention logit và trọng số",
+              "• L = QKᵀ/√d_k là attention logit của head (l, h)\n• A = Softmax(L) là trọng số chú ý\n• Fox sửa L, sau đó A")
+formula(s, "f_attention", 0.89, 2.3, 11.5, scale=1.5, align="center")
+add_card(s, 0.89, 4.1, 11.56, 2.2, STRIP)
+add_text(s, 1.14, 4.25, 11.1, 1.9, ["L: attention logit của head h ở layer l; A: trọng số chú ý sau softmax",
+                                     "Các token khoá chia thành ba nhóm: I_sys (system), I_vis (ảnh), I_txt (văn bản)"], size=19, color=NAVY, bullet=True, after=10)
 
-# --------------------------------------------------------------------------- #
-# 2.1  diagnose
-# --------------------------------------------------------------------------- #
-s = new_slide("2 · PHƯƠNG PHÁP CỦA PAPER", "2.1 Chẩn đoán head rủi ro",
-              "Bước một của Fox là chọn head nào cần can thiệp, bằng bốn công thức. Phương trình hai đo m_sys: khối lượng chú ý của head lên các token của system prompt, trung bình trên tập truy vấn quan trọng Q. "
-              "Phương trình ba chuẩn hóa chú ý riêng trên các token ảnh rồi lấy entropy, gọi là H_vis: càng cao thì head càng phân tán, không bám được bằng chứng thị giác. "
-              "Phương trình bốn nhân hai đại lượng thành điểm rủi ro S. Fox giữ top-k head theo S, với k bằng 0,45 ở LLaVA-1.5, chỉ ở các layer sớm đến giữa, và chỉ tại các bước giải mã quan trọng: token cuối của tiền tố và token vừa sinh.")
+s = new_slide(EB3, "3.3 Công thức nhân quả",
+              "• H_S: mediator ổn định (bám bằng chứng thị giác)\n• H_R: mediator rủi ro, tách khỏi thị giác, khoá vào prior\n• Đường tắt X_sys → H_R → Y; đường trung thực X_vis → H → Y")
+formula(s, "f_shortcut", 0.89, 2.05, 11.5, scale=1.45, align="center")
+add_card(s, 0.89, 3.7, 11.56, 2.7, STRIP)
+add_text(s, 1.14, 3.85, 11.1, 2.5, ["H_S: mediator ổn định, bám bằng chứng thị giác", "H_R: mediator rủi ro, tách khỏi thị giác và khoá vào prior của system prompt",
+                                     "Đường tắt X_sys → H_R → Y đi vòng qua bằng chứng thị giác"], size=19, color=NAVY, bullet=True, after=10)
+
+fig_slide(EB3, "3.4 Mô hình nhân quả: quan sát (Figure 2a)", panel("fig_02a"), "Figure 2a: SCM, X qua H_S và H_R đến Y_t, đường tắt màu đỏ",
+          "Hình 2(a) của paper", ["X = {sys, vis, txt}", "H_S → Y_t: đường ổn định", "H_R → Y_t: đường tắt (đỏ)"],
+          "• SCM quan sát: X → H_S → Y_t và X → H_R → Y_t\n• Mũi tên đỏ: đường tắt qua H_R", fw=7.0)
+fig_slide(EB3, "3.5 Mô hình nhân quả: can thiệp (Figure 2b)", panel("fig_02b"), "Figure 2b: P_obs, P_do và Y_final",
+          "Hình 2(b) của paper", ["do(H_R): can thiệp tại mediator rủi ro, cho P_do", "Y_final được hoà giải từ P_obs và P_do"],
+          "• SCM can thiệp: do(H_R) cắt đường tắt\n• Y_final = hoà giải P_obs và P_do (Eq. 1: Y_final ~ Softmax(f_gate(z_obs, z_do)))", fw=7.0)
+
+s = new_slide(EB3, "3.6 Ba câu hỏi nghiên cứu",
+              "• RQ1 chẩn đoán, RQ2 can thiệp, RQ3 phối hợp hai nhánh")
+for k, (head, body) in enumerate((("RQ1 · Chẩn đoán", "Head nào, ở bước nào, mang đường tắt?"), ("RQ2 · Can thiệp", "Làm thế nào cắt đường tắt mà giữ neo cấu trúc?"),
+                                  ("RQ3 · Phối hợp", "Hoà giải P_obs và P_do khi hai nhánh xung đột ra sao?"))):
+    y = 2.0 + k * 1.5
+    add_card(s, 0.89, y, 11.56, 1.3)
+    add_badge(s, 1.1, y + 0.4, str(k + 1))
+    add_text(s, 1.85, y + 0.12, 10.3, 0.45, [head], size=24, bold=True, after=0)
+    add_text(s, 1.85, y + 0.65, 10.3, 0.55, [body], size=18, color=INK, after=0)
+
+# 4 --------------------------------------------------------------------------
+s = fig_slide(EB4, "4.1 Tổng quan Fox (Figure 4)", figpath(4), "Figure 4: khung tổng quan của Fox",
+              "Hình 4 của paper: (1) chẩn đoán nhân quả · (2) can thiệp bằng bão hoà số học · (3) giải mã thích nghi", None,
+              "• Bước 1: chẩn đoán nút rủi ro bằng m_sys và H_vis\n• Bước 2: can thiệp logit bằng bão hoà số học\n• Bước 3: giải mã thích nghi, cổng JSD\n• Đọc theo ba khối của hình ở các slide sau", fw=11.56)
+
+s = new_slide(EB4, "4.2 Insight I: lệch cấu trúc động",
+              "• Ảo giác là lệch cấu trúc động (dynamic structural misalignment)\n• Định vị hai trục: thời gian (bước nào) và không gian (head nào)")
+add_text(s, 0.89, 1.95, 11.56, 0.5, ["Ảo giác là lệch cấu trúc động, không phải thiếu chú ý"], size=22, bold=True, color=NAVY, after=0)
+for k, (head, body) in enumerate((("Trục thời gian", "Bước giải mã nào?  Q = {x_last, y_(t−1)}"), ("Trục không gian", "Head nào?  Điểm S = m_sys · H_vis"))):
+    x = 0.89 + k * 5.9
+    add_card(s, x, 2.8, 5.66, 2.6)
+    add_text(s, x + 0.3, 2.95, 5.1, 0.5, [head], size=24, bold=True, color=BLUE, after=0)
+    add_text(s, x + 0.3, 3.75, 5.1, 1.5, [body], size=20, color=NAVY, after=0)
+
+s = new_slide(EB4, "4.3 Trục thời gian: bước quyết định",
+              "• x_last: token cuối của tiền tố, multimodal handshake\n• y_(t−1): token vừa sinh, autoregressive anchor\n• Q = {x_last, y_(t−1)} là tập truy vấn")
+for k, (head, body) in enumerate((("x_last", "Token cuối của tiền tố: nơi ảnh và văn bản gặp nhau (multimodal handshake)"), ("y_(t−1)", "Token vừa sinh: neo của giải mã tự hồi quy (autoregressive anchor)"))):
+    x = 0.89 + k * 5.9
+    add_card(s, x, 2.2, 5.66, 3.0)
+    add_text(s, x + 0.3, 2.35, 5.1, 0.6, [head], size=28, bold=True, color=BLUE, after=0)
+    add_text(s, x + 0.3, 3.2, 5.1, 1.9, [body], size=20, color=NAVY, after=0)
+add_text(s, 0.89, 5.6, 11.56, 0.7, ["Tập truy vấn: Q = {x_last, y_(t−1)}"], size=20, bold=True, color=NAVY, after=0)
+
+s = new_slide(EB4, "4.4 Trục không gian: m_sys (Eq. 2)",
+              "• m_sys: khối lượng chú ý của head lên token system, trung bình trên Q\n• Đo mức head dựa vào prior của system prompt")
+formula(s, "f_msys", 0.89, 2.2, 11.5, scale=1.55, align="center")
+add_card(s, 0.89, 3.9, 11.56, 2.4, STRIP)
+add_text(s, 1.14, 4.05, 11.1, 2.1, ["m_sys: khối lượng chú ý của head (l, h) lên các token system, trung bình trên tập truy vấn Q", "Cao khi head dựa nhiều vào prior của system prompt"], size=19, color=NAVY, bullet=True, after=10)
+
+fig_slide(EB4, "4.5 Độ tin cậy vào system prompt (Figure 13)", figpath(13), "Figure 13: ROC của độ tin cậy vào system prompt, tail=32 và tail=1",
+          "Hình 13 của paper (Appendix A.3)", ["(a) tail = 32: ROC AUC = 0,7626", "(b) tail = 1: ROC AUC = 0,8226", "Độ tin cậy vào system prompt tách mẫu ảo giác khỏi mẫu đúng"],
+          "• Fig 13: ROC của system reliance (tất cả head gộp) với hai cửa sổ\n• AUC 0,7626 (tail=32) và 0,8226 (tail=1)", fw=7.9)
+
+s = new_slide(EB4, "4.6 Bất định thị giác: H_vis (Eq. 3)",
+              "• Chuẩn hoá chú ý riêng trên token ảnh, rồi lấy entropy\n• H_vis cao: head phân tán, không bám bằng chứng thị giác")
 y = 1.95
-for name, note in (("f_msys", "khối lượng chú ý lên system prompt"), ("f_ahat", "chú ý chuẩn hóa riêng trên token ảnh"),
-                   ("f_hvis", "entropy: head càng phân tán thì H_vis càng cao"), ("f_S", "điểm rủi ro: tích của hai đại lượng")):
-    add_text(s, 0.89, y, 7.2, 0.3, [note], size=14, color=GREY, after=0)
-    h = formula(s, name, 0.89, y + 0.3, 7.4, scale=0.95)
-    y += 0.3 + h + 0.12
-add_card(s, 8.6, 1.95, 3.85, 4.65, STRIP)
-add_text(s, 8.85, 2.1, 3.4, 4.4,
-         [[("Chọn head", {"bold": True, "size": 20})],
-          "Giữ top-k head theo S (k = 0,45 với LLaVA-1.5)",
-          "Chỉ layer sớm đến giữa: paper nêu 2–13, code phát hành dùng 2–15",
-          "Chỉ tại các bước quan trọng: token cuối của tiền tố và token vừa sinh"],
-         size=16, bullet=False, after=10)
+for name, note in (("f_ahat", "chú ý chuẩn hoá riêng trên token ảnh"), ("f_hvis", "entropy trung bình trên Q: càng cao, head càng phân tán")):
+    add_text(s, 0.89, y, 11.5, 0.4, [note], size=17, color=GREY, after=0)
+    y += 0.45 + formula(s, name, 0.89, y + 0.45, 11.0, scale=1.5, align="center") + 0.3
+add_card(s, 0.89, 5.5, 11.56, 0.9, STRIP)
+add_text(s, 1.14, 5.58, 11.1, 0.75, ["Head rủi ro: prior hoạt động mạnh và độ tin cậy thị giác sụp (H_vis cao)"], size=19, color=NAVY, anchor=MSO_ANCHOR.MIDDLE, after=0)
 
-# --------------------------------------------------------------------------- #
-# 2.1b  evidence figures
-# --------------------------------------------------------------------------- #
-s = new_slide("2 · PHƯƠNG PHÁP CỦA PAPER", "2.1 Bằng chứng của paper cho chẩn đoán",
-              "Hai hình của paper ủng hộ bước chẩn đoán. Figure 3 cho thấy điểm rủi ro chung S phân biệt quỹ đạo ảo giác với quỹ đạo đúng: đường ROC có AUC khoảng 0,818. "
-              "Figure 7 cho độ mạnh chẩn đoán của H_vis theo từng layer, khung đỏ là vùng can thiệp mặc định. Đây là các tuyên bố của paper; phần kiểm toán của nhóm kiểm tra liệu chúng có giải thích được hiệu ứng không.")
-fig(s, 3, 0.89, 1.95, 6.0, 3.6, "đường ROC và phân bố điểm rủi ro chung S của mẫu đúng và mẫu ảo giác")
-caption(s, 0.89, 5.6, 6.0, "Hình 3 của paper: S tách mẫu ảo giác khỏi mẫu đúng")
-fig(s, 7, 7.15, 1.95, 5.3, 3.6, "độ mạnh chẩn đoán của H_vis theo từng layer, khung đỏ là vùng can thiệp")
-caption(s, 7.15, 5.6, 5.3, "Hình 7 của paper: độ mạnh chẩn đoán theo layer")
-add_text(s, 0.89, 6.1, 11.56, 0.7, ["Fig 3: S tách mẫu ảo giác khỏi mẫu đúng (AUC ≈ 0,818). Fig 7: H_vis có tín hiệu theo layer; khung đỏ là vùng can thiệp."],
-         size=16, color=INK, after=0)
+s = new_slide(EB4, "4.7 Điểm rủi ro kết hợp S (Eq. 4)",
+              "• S = m_sys · H_vis: bộ lọc hội (conjunctive)\n• Giữ top-k head mỗi layer; k = 0,45 với LLaVA-1.5\n• Layer sớm đến giữa")
+formula(s, "f_S", 0.89, 2.1, 11.5, scale=1.7, align="center")
+add_card(s, 0.89, 3.6, 11.56, 2.8, STRIP)
+add_text(s, 1.14, 3.75, 11.1, 2.6, ["Tích của hai đại lượng: chỉ head vừa dựa vào system vừa mất bám thị giác mới có S cao", "Giữ top-k head theo S ở mỗi layer; k = 0,45 với LLaVA-1.5",
+                                     "Chỉ các layer sớm đến giữa: paper nêu 2–13, code phát hành dùng 2–15"], size=19, color=NAVY, bullet=True, after=10)
 
-# --------------------------------------------------------------------------- #
-# 2.2  Fox overview
-# --------------------------------------------------------------------------- #
-s = new_slide("2 · PHƯƠNG PHÁP CỦA PAPER", "2.2 Tổng quan Fox",
-              "Đây là Figure 4 của paper: toàn bộ khung Fox. Từ trái sang phải: LVLM xử lý ảnh, chỉ dẫn hệ thống và câu hỏi. Bước một chẩn đoán các nút rủi ro bằng điểm kết hợp m_sys và H_vis. "
-              "Bước hai là can thiệp logit bằng bão hòa số học, trừ một hằng số lớn vào attention logit của các head rủi ro. Bước ba là hợp nhất thích nghi: hai phân bố, quan sát và can thiệp, được hòa giải bằng cổng dựa trên độ phân kỳ Jensen-Shannon. "
-              "Hình này là mô tả của paper về cách Fox hoạt động; phần kiểm toán sẽ kiểm tra bước hai.")
-fig(s, 4, 0.89, 1.95, 11.56, 4.2, "khung tổng quan của Fox: chẩn đoán nút rủi ro, can thiệp logit, hợp nhất bằng cổng JSD")
-caption(s, 0.89, 6.25, 11.56, "Hình 4 của paper: (1) chẩn đoán nhân quả · (2) can thiệp bằng bão hòa số học · (3) giải mã thích nghi", size=14)
+fig_slide(EB4, "4.8 S có chẩn đoán được ảo giác? (Figure 3a)", panel("fig_03a"), "Figure 3a: đường ROC của điểm rủi ro chung S",
+          "Hình 3(a) của paper", ["ROC của điểm rủi ro chung S", "AUC ≈ 0,818 (theo chú thích hình)"],
+          "• Fig 3a: ROC của S trên mẫu đúng và mẫu ảo giác\n• AUC ≈ 0,818", fw=7.4)
+fig_slide(EB4, "4.9 Phân bố điểm S (Figure 3b)", panel("fig_03b"), "Figure 3b: phân bố điểm rủi ro chung S",
+          "Hình 3(b) của paper", ["Mẫu ảo giác (cam) dịch về phía S cao", "Mẫu đúng (xanh) tập trung ở S thấp hơn"],
+          "• Fig 3b: histogram của S, Faithful và Hallucinated\n• Phân bố ảo giác dịch về S cao", fw=7.4)
 
-# --------------------------------------------------------------------------- #
-# 2.3  equations 5 to 7
-# --------------------------------------------------------------------------- #
-s = new_slide("2 · PHƯƠNG PHÁP CỦA PAPER", "2.3 Can thiệp và hợp nhất hai nhánh",
-              "Bước hai và ba bằng công thức. Phương trình năm: với các head rủi ro, trừ hằng số gamma khỏi attention logit rồi chiếu về độ chính xác số của mô hình; các head khác giữ nguyên. Softmax của logit đã sửa cho phân bố chú ý sau can thiệp. "
-              "Phương trình sáu: hai nhánh, quan sát và can thiệp, được so sánh bằng độ phân kỳ Jensen-Shannon trên tập ứng viên đã cắt đuôi theo ngưỡng beta. Phương trình bảy: nếu hai nhánh đồng thuận, d_t nhỏ hơn tau, dùng hệ số cố định alpha; nếu bất đồng thì dùng chính d_t. "
-              "Logit cuối là tổng của logit quan sát và logit can thiệp nhân với lambda. Mặc định alpha 2, beta 0,1, tau 0,2, gamma khoảng mười nghìn.")
-add_text(s, 0.89, 1.95, 5.7, 0.4, ["Can thiệp (nhánh P_do)"], size=20, bold=True, color=BLUE, after=0)
-y = 2.45
+s = new_slide(EB4, "4.10 Insight II: bão hoà logit (Eq. 5)",
+              "• L̃ = Π_dtype(L − γ) cho head thuộc H_R; head khác giữ nguyên\n• Ã = Softmax(L̃)\n• γ ≈ 10⁴; Softmax bất biến theo phép dịch trong số học chính xác, hiệu ứng dựa trên độ chính xác số dtype")
+y = 1.95
 for name in ("f_inter", "f_Atilde"):
-    y += formula(s, name, 0.89, y, 5.7, scale=1.2) + 0.4
-add_text(s, 6.95, 1.95, 5.5, 0.4, ["Hợp nhất hai nhánh"], size=20, bold=True, color=BLUE, after=0)
-y = 2.45
-for name in ("f_Vt", "f_dt", "f_lambda", "f_zfinal"):
-    y += formula(s, name, 6.95, y, 5.5, scale=1.05) + 0.3
-add_card(s, 0.89, 6.1, 11.56, 0.7, STRIP)
-add_text(s, 1.14, 6.14, 11.1, 0.62,
-         [[("Mặc định: ", {"bold": True}), ("α = 2 · β = 0,1 · τ_JS = 0,2 · γ ≈ 10⁴ · k = 0,45 (LLaVA-1.5) · không huấn luyện lại, chậm hơn ~2 lần (paper 1,87×; Ours 2,03×)", {})]],
-         size=15, anchor=MSO_ANCHOR.MIDDLE, after=0)
+    y += formula(s, name, 0.89, y, 11.0, scale=1.45, align="center") + 0.3
+add_card(s, 0.89, 4.5, 11.56, 1.9, STRIP)
+add_text(s, 1.14, 4.62, 11.1, 1.7, ["Trừ hằng số lớn γ khỏi logit của các head rủi ro rồi chiếu về dtype của mô hình", "Mục tiêu: triệt đường tắt, giữ neo cấu trúc (khác với cắt tỉa hoặc che)"], size=19, color=NAVY, bullet=True, after=10)
 
-# --------------------------------------------------------------------------- #
-# 3.1  benchmarks
-# --------------------------------------------------------------------------- #
-s = new_slide("3 · THIẾT LẬP THÍ NGHIỆM", "3.1 Benchmark và độ đo",
-              "Nhóm dùng năm benchmark. POPE và CHAIR là hai benchmark chính của paper, ở Table 1, 2, 8 và 9. MME, MMBench và MathVista xuất hiện ở các hình và Table 11. "
-              "Với MMBench nhóm báo cả CircularEval, trong đó mỗi câu được hỏi một lần cho mỗi phép xoay thứ tự đáp án và chỉ tính đúng khi đúng cả các lần. Với MathVista nhóm chỉ dùng tập trắc nghiệm 500 câu, "
-              "vì bộ chấm chính thức cần một mô hình ngôn ngữ để trích đáp án; đây là một deviation đã khai.")
-rows = [["Benchmark", "Nhiệm vụ", "Độ đo", "Quy mô"],
-        ["POPE", "Hỏi có/không về từng vật thể", "Accuracy, F1 (cao hơn tốt hơn)", "3 split × 3000 câu"],
-        ["CHAIR", "Mô tả ảnh, đếm vật thể bịa", "CHAIR_S, CHAIR_I (thấp hơn tốt hơn)", "500 ảnh COCO val2014"],
-        ["MME", "Câu hỏi có/không, 14 nhiệm vụ", "Điểm Perception, Cognition", "Existence, Count, Position, Color"],
-        ["MMBench", "Trắc nghiệm nhiều lĩnh vực", "Accuracy; CircularEval", "dev: 4377 câu"],
-        ["MathVista", "Trắc nghiệm toán và hình", "Accuracy", "500 câu trắc nghiệm"]]
-add_table(s, 0.89, 2.05, 11.56, [1.6, 3.6, 3.6, 2.76], rows, size=16, row_h=0.62, name="Bảng benchmark")
-add_text(s, 0.89, 5.95, 11.56, 0.9, [[("Backbone: ", {"bold": True}), ("LLaVA-1.5, InstructBLIP, Shikra (Qwen3-VL, InternVL3 ở Table 10)", {})], [("Baseline: ", {"bold": True}), ("Sampling, VCD, ICD, OPERA, CausalMM, SID", {})]],
-         size=17, color=INK, after=4)
+fig_slide(EB4, "4.11 Tác động lên một head (Figure 15)", panel("fig_15a"), "Figure 15a: head rủi ro trước và sau can thiệp, Layer 2 Head 23",
+          "Hình 15(a) của paper (Appendix A.4): Layer 2, Head 23", ["Trái: baseline; phải: sau can thiệp", "Độ tin cậy vào system giảm từ 84,05% xuống 7,39%", "Bản đồ chú ý thị giác: entropy 4,36 → 2,76"],
+          "• Fig 15a: ví dụ một head rủi ro\n• System reliance 84,05% (baseline) → 7,39% (can thiệp)\n• Visual attention entropy H = 4,36 → 2,76", fw=9.0)
 
-# --------------------------------------------------------------------------- #
-# 3.1b  metrics as formulas
-# --------------------------------------------------------------------------- #
-s = new_slide("3 · THIẾT LẬP THÍ NGHIỆM", "3.1 Độ đo dưới dạng công thức",
-              "Hai benchmark chính viết lại thành đầu vào và đầu ra. POPE là bài toán có hoặc không: đầu vào là ảnh I và câu hỏi về một vật thể o, đầu ra là có hoặc không. Độ đo là accuracy và F1, cao hơn là tốt hơn. "
-              "CHAIR là mô tả ảnh: đếm số caption có ít nhất một vật thể bịa, gọi là CHAIR_S, và tỉ lệ vật thể bịa trên tổng vật thể được nêu, gọi là CHAIR_I. Thấp hơn là tốt hơn. Cả hai tính trên số liệu của chính nhóm, không lấy từ paper.")
-add_text(s, 0.89, 1.95, 5.6, 0.4, ["POPE: đầu vào, đầu ra"], size=20, bold=True, color=BLUE, after=0)
+s = new_slide(EB4, "4.12 RQ3: tập ứng viên và tín hiệu xung đột (Eq. 6)",
+              "• V_t: token có xác suất P_obs > β · max P_obs\n• d_t = JSD(P_obs ‖ P_do) trên V_t")
+y = 1.95
+for name, note in (("f_Vt", "tập ứng viên đã cắt đuôi theo ngưỡng β"), ("f_dt", "độ xung đột giữa hai nhánh: phân kỳ Jensen–Shannon")):
+    add_text(s, 0.89, y, 11.5, 0.4, [note], size=17, color=GREY, after=0)
+    y += 0.45 + formula(s, name, 0.89, y + 0.45, 11.0, scale=1.45, align="center") + 0.3
+
+s = new_slide(EB4, "4.13 Cổng hợp nhất (Eq. 7)",
+              "• λ_t = α nếu d_t < τ_JS, ngược lại λ_t = d_t\n• z_final = z_obs + λ_t · z_do\n• Mặc định α = 2, β = 0,1, τ_JS = 0,2")
+y = 1.95
+for name in ("f_lambda", "f_zfinal", "f_gate"):
+    y += formula(s, name, 0.89, y, 11.0, scale=1.4, align="center") + 0.3
+add_card(s, 0.89, 5.7, 11.56, 0.7, STRIP)
+add_text(s, 1.14, 5.74, 11.1, 0.62, [[("Mặc định: ", {"bold": True}), ("α = 2 · β = 0,1 · τ_JS = 0,2 · γ ≈ 10⁴ · k = 0,45 (LLaVA-1.5)", {})]], size=17, anchor=MSO_ANCHOR.MIDDLE, after=0)
+
+fig_slide(EB4, "4.14 Tóm tắt thuật toán (Figure 4)", figpath(4), "Figure 4: Fox gồm chẩn đoán, can thiệp và hợp nhất",
+          "Hình 4 của paper", None,
+          "• Chẩn đoán (S) → can thiệp logit (L̃) → hợp nhất (λ_t)\n• Hai nhánh P_obs, P_do: chi phí khoảng 2 lần suy luận (paper 1,87×)", fw=11.56)
+
+# 5 --------------------------------------------------------------------------
+s = new_slide(EB5, "5.1 Thiết lập thí nghiệm",
+              "• Backbone: LLaVA-1.5, InstructBLIP, Shikra; Qwen3-VL-8B, InternVL3-8B ở Table 10\n• Baseline: VCD, ICD, OPERA, SID, CausalMM, cộng Sampling\n• Benchmark: POPE, CHAIR, MME, MMBench, MathVista, GPT-4V\n• Nucleus sampling p = 0,9, T = 1,0 (OPERA: beam search); paper chạy trên A100")
+rows = [["", "Nội dung"],
+        ["Backbone", "LLaVA-1.5 · InstructBLIP · Shikra (Qwen3-VL-8B, InternVL3-8B ở Table 10)"],
+        ["Baseline", "Sampling · VCD · ICD · OPERA · CausalMM · SID"],
+        ["Benchmark", "POPE · CHAIR · MME · MMBench · MathVista · GPT-4V"],
+        ["Giải mã", "Nucleus sampling p = 0,9, T = 1,0 (OPERA: beam search)"],
+        ["Siêu tham số", "α = 2 · β = 0,1 · (k, τ_JS) = (0,45; 0,2) cho LLaVA-1.5"]]
+add_table(s, 0.89, 2.0, 11.56, [2.2, 9.36], rows, size=17, row_h=0.7, name="Thiết lập")
+
+s = new_slide(EB5, "5.2 Độ đo: POPE và CHAIR",
+              "• POPE: (I, q_o) → Yes/No; Acc, F1\n• CHAIR_S = tỉ lệ caption có vật thể bịa\n• CHAIR_I = tỉ lệ vật thể bịa trên vật thể được nêu\n• CHAIR thấp hơn là tốt hơn")
+add_text(s, 0.89, 1.95, 5.6, 0.4, ["POPE: có/không"], size=20, bold=True, color=BLUE, after=0)
 y = 2.5
 for name in ("f_pope_io", "f_pope_q", "f_pope_acc"):
     y += formula(s, name, 0.89, y, 5.7, scale=1.2) + 0.4
-add_text(s, 6.95, 1.95, 5.5, 0.4, ["CHAIR: caption → số vật thể bịa"], size=20, bold=True, color=BLUE, after=0)
+add_text(s, 6.95, 1.95, 5.5, 0.4, ["CHAIR: caption"], size=20, bold=True, color=BLUE, after=0)
 y = 2.5
 for name in ("f_chair_s", "f_chair_i"):
     y += formula(s, name, 6.95, y, 5.5, scale=1.0) + 0.5
-add_text(s, 6.95, y + 0.1, 5.5, 1.2, ["Caption do mô hình sinh cho ảnh COCO; vật thể được so với nhãn của ảnh."], size=15, color=INK, after=0)
+add_text(s, 6.95, y + 0.1, 5.5, 1.2, ["500 ảnh COCO val2014; vật thể được so với nhãn của ảnh."], size=15, color=INK, after=0)
 
-# --------------------------------------------------------------------------- #
-# 4.1  POPE
-# --------------------------------------------------------------------------- #
-s = new_slide("4 · KẾT QUẢ THỰC NGHIỆM", "4.1 POPE trên LLaVA-1.5 (Table 1)",
-              "Đây là Table 1 của paper, phần LLaVA-1.5, với cột ours là kết quả nhóm đo. Mỗi ô là trung bình qua các seed hiện có. Baseline Sampling khớp paper trong 0,05 điểm trên split adversarial: 76,72 so với 76,77. "
-              "Fox khớp paper: 81,76 so với 81,93 trên adversarial, và lệch không quá 0,17 ở cả ba split. Hiệu ứng của Fox trên adversarial là cộng 5,03 điểm, khoảng tin cậy 90 phần trăm từ 4,68 đến 5,38 trên mười seed, so với 5,16 của paper. "
-              "Hàng OPERA khớp vì dùng đúng giao thức mười token của chính OPERA. Các hàng VCD, ICD, CausalMM và SID lệch nhiều hơn vì nhóm tự cài hoặc chạy lại; riêng VCD và ICD trong paper dựa trên các cờ của bản phát hành vốn là code chết.")
-hdr = [["Method", ("Random", {}), "", ("Popular", {}), "", ("Adversarial", {}), ""], ["", "Paper", "Ours", "Paper", "Ours", "Paper", "Ours"]]
-rows = hdr[:]
-for m in P.METHODS:
-    row = [P.LABEL[m] if m != "fox" else "Fox"]
-    for i in range(3):
-        pv = P.T1[P.LLAVA][m][i]
-        ov = D1["table1"][P.LLAVA][m][i]
-        ov = ov[0] if ov else None
-        row.append((fmt(pv), {"color": GREY, "bold": False}))
-        row.append((fmt(ov), {"bold": True, "fill": tint(pv, ov, 1.0) or "FFFFFF"}))
-    rows.append(row)
-tbl = add_table(s, 0.89, 1.95, 11.56, [2.0, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6], rows, header_rows=2, size=15, row_h=0.42, name="Table 1 LLaVA-1.5")
-for a, b in ((1, 2), (3, 4), (5, 6)):
-    tbl.cell(0, a).merge(tbl.cell(0, b))
-add_text(s, 0.89, 6.1, 11.56, 0.8,
-         [[("Fox − Sampling (Adversarial): ", {"bold": True}), ("paper +5,16 · ours +5,03 [+4,68; +5,38], 10 seed. ", {}),
-           ("Nền xanh: lệch ≤ 1 điểm; vàng: ≤ 3; đỏ: hơn.", {"color": GREY, "size": 14})]], size=17, after=0)
+s = new_slide(EB5, "5.3 POPE trên LLaVA-1.5 (Table 1)",
+              "• Table 1, phần LLaVA-1.5: accuracy theo ba split\n• Fox: 89,33 / 86,70 / 81,93 (paper)\n• Ours: trung bình các seed hiện có; hàng VCD, ICD, CausalMM, SID do nhóm tự cài hoặc chạy lại")
+rows = [(P.LABEL[m] if m != "fox" else "Fox", [(P.T1[P.LLAVA][m][i], D1["table1"][P.LLAVA][m][i]) for i in range(3)]) for m in P.METHODS]
+pe_table(s, ["Random", "Popular", "Adversarial"], rows, 1.0, first_w=2.0, name="Table 1 LLaVA-1.5")
+add_text(s, 0.89, 6.1, 11.56, 0.8, [[("Fox − Sampling (Adversarial): ", {"bold": True}), ("paper +5,16 · Ours +5,03 [+4,68; +5,38], 10 seed. ", {}), (LEG, {"color": GREY, "size": 13})]], size=16, after=0)
 
-# --------------------------------------------------------------------------- #
-# 4.1b CHAIR
-# --------------------------------------------------------------------------- #
-s = new_slide("4 · KẾT QUẢ THỰC NGHIỆM", "4.1 CHAIR trên LLaVA-1.5 (Table 2)",
-              "Đây là Table 2, phần LLaVA-1.5. Với CHAIR kết luận yếu hơn POPE. Hàng Fox khớp: CHAIR_S 46,82 so với 46,40. Nhưng baseline Sampling của nhóm là 53,96 so với 57,60 của paper, nên hiệu ứng, tức hiệu Fox trừ Sampling, "
-              "là trừ 6,98 điểm so với trừ 11,20 của paper, và không tái lập. Lý do đã đo được: tập 500 ảnh COCO của paper không được nêu tên, nhóm rút năm tập ảnh khác nhau và CHAIR_S dịch 5,20 điểm, "
-              "lớn hơn phần lớn khoảng cách. Vì thế nhóm xem mức tuyệt đối của CHAIR là bất khả thi tái lập, và chỉ so hiệu ứng. Hàng OPERA nay đã đủ 500 ảnh: 51,20, khoảng tin cậy 95 phần trăm từ 46,8 đến 55,6, chứa 49,00 của paper.")
-hdr = [["Method", "CHAIR_S", "", "CHAIR_I", ""], ["", "Paper", "Ours", "Paper", "Ours"]]
-rows = hdr[:]
-for m in P.METHODS:
-    row = [P.LABEL[m] if m != "fox" else "Fox"]
-    for i in range(2):
-        pv = P.T2[P.LLAVA][m][i]
-        ov = D1["table2"][P.LLAVA][m][i]
-        ov = ov[0] if ov else None
-        row.append((fmt(pv), {"color": GREY, "bold": False}))
-        row.append((fmt(ov), {"bold": True, "fill": tint(pv, ov, 2.0 if i == 0 else 1.0) or "FFFFFF"}))
-    rows.append(row)
-tbl = add_table(s, 0.89, 1.95, 11.56, [2.4, 2.2, 2.2, 2.2, 2.2], rows, header_rows=2, size=15, row_h=0.42, name="Table 2 LLaVA-1.5")
-tbl.cell(0, 1).merge(tbl.cell(0, 2))
-tbl.cell(0, 3).merge(tbl.cell(0, 4))
-add_text(s, 0.89, 6.1, 11.56, 0.8,
-         [[("Fox − Sampling (CHAIR_S): ", {"bold": True}), ("paper −11,20 · ours −6,98 [−9,25; −4,71], không tái lập. ", {}),
-           ("Tập 500 ảnh của paper không nêu tên: CHAIR_S dịch 5,20 điểm giữa các lần rút ảnh.", {"color": GREY, "size": 14})]], size=17, after=0)
+s = new_slide(EB5, "5.4 CHAIR trên LLaVA-1.5 (Table 2)",
+              "• Table 2, phần LLaVA-1.5: CHAIR_S và CHAIR_I\n• Fox: 46,40 và 12,90 (paper)\n• Tập 500 ảnh COCO của paper không nêu tên; năm lần rút ảnh cho CHAIR_S dịch 5,20 điểm")
+rows = [(P.LABEL[m] if m != "fox" else "Fox", [(P.T2[P.LLAVA][m][i], D1["table2"][P.LLAVA][m][i]) for i in range(2)]) for m in P.METHODS]
+pe_table(s, ["CHAIR_S", "CHAIR_I"], rows, 2.0, first_w=2.4, name="Table 2 LLaVA-1.5")
+add_text(s, 0.89, 6.1, 11.56, 0.8, [[("Fox − Sampling (CHAIR_S): ", {"bold": True}), ("paper −11,20 · Ours −6,98 [−9,25; −4,71]. ", {}), ("Tập 500 ảnh của paper không nêu tên (CHAIR_S dịch 5,20 điểm giữa các lần rút ảnh).", {"color": GREY, "size": 13})]], size=16, after=0)
 
-# --------------------------------------------------------------------------- #
-# 4.2  other backbones
-# --------------------------------------------------------------------------- #
-s = new_slide("4 · KẾT QUẢ THỰC NGHIỆM", "4.2 Các backbone khác (Table 1, 10)",
-              "Bảng này gom hiệu ứng của Fox, tức Fox trừ Sampling trên POPE adversarial, ở năm backbone. LLaVA-1.5 và InstructBLIP cùng dấu và cùng cỡ với paper. Shikra thì không: mức tuyệt đối của Sampling thấp hơn paper khoảng năm điểm "
-              "và Fox thấp hơn Sampling. Qwen3-VL cần giải thích kỹ: với câu hỏi trần, ba mươi phần trăm câu trả lời bắt đầu bằng từ Based, và vì harness chỉ sinh một token, bộ chấm coi nó là có; mức Sampling chỉ đạt 67,8. "
-              "Thêm câu lệnh trả lời một từ thì mức về 87,32, sát paper 86,43, nhưng hiệu ứng của Fox là âm 0,43 ở cả ba seed. Lưu ý câu lệnh này được chọn sau khi thấy khoảng cách, nên nó xác nhận chẩn đoán chứ không xác nhận prompt của paper. "
-              "InternVL3 dùng câu hỏi trần, đang chạy lại với câu lệnh một từ.")
-iv = D1["table1"]
-def gap(bb, fox, samp):
-    return iv[bb][fox][2][0] - iv[bb][samp][2][0]
-ib = gap(P.IBLIP, "fox", "sampling")
-sk = gap(P.SHIKRA, "fox", "sampling")
-rows = [["Backbone", "Paper", "Ours", ("Ghi chú", {"align": PP_ALIGN.LEFT})],
-        ["LLaVA-1.5", "+5,16", f"+{gap(P.LLAVA, 'fox', 'sampling'):.2f}".replace(".", ","), ("10 seed; khớp", {"align": PP_ALIGN.LEFT})],
-        ["InstructBLIP", "+3,27", f"+{ib:.2f}".replace(".", ","), ("τ_JS = 0,2; 3 seed; cùng dấu", {"align": PP_ALIGN.LEFT})],
-        ["Shikra", "+3,20", f"{sk:.2f}".replace(".", ",").replace("-", "−"), ("giao thức 10 token; Sampling thấp hơn paper ~5 điểm", {"align": PP_ALIGN.LEFT})],
-        ["Qwen3-VL-8B", "+0,60", ("−0,43", {"fill": AMBER}), ("câu lệnh một từ (câu hỏi trần: +2,05, 30% câu bị cắt ở “Based”)", {"align": PP_ALIGN.LEFT})],
-        ["InternVL3-8B", "+0,74", ("+3,21", {"fill": AMBER}), ("câu hỏi trần; chạy lại với câu lệnh một từ đang diễn ra", {"align": PP_ALIGN.LEFT})]]
-add_table(s, 0.89, 2.0, 11.56, [2.3, 1.3, 1.3, 6.66], rows, size=16, row_h=0.62, name="Hiệu ứng Fox theo backbone")
-add_text(s, 0.89, 5.95, 11.56, 0.9,
-         ["Hiệu ứng = Fox − Sampling trên POPE-Adversarial."],
-         size=16, color=INK, after=0)
+fig_slide(EB5, "5.5 MME (Figure 5)", figpath(5), "Figure 5: điểm MME theo tập con trên LLaVA-1.5 và InstructBLIP",
+          "Hình 5 của paper: MME trên LLaVA-1.5 và InstructBLIP", ["Điểm theo tập con: Existence, Count, Position, Color, Total", "So Sampling, VCD, ICD, SID, Fox", "Fox được báo là tăng tổng điểm trên mọi backbone"],
+          "• Fig 5: MME theo tập con, hai backbone\n• Ours: bộ chấm MME tự viết", ours="fox off − Fox = +58,4 điểm (10 seed; khoảng 90%: +44,9 đến +71,9).")
 
-# --------------------------------------------------------------------------- #
-# 4.3  MME / MMBench / MathVista
-# --------------------------------------------------------------------------- #
-s = new_slide("4 · KẾT QUẢ THỰC NGHIỆM", "4.3 MME, MMBench và MathVista",
-              "Ba benchmark ngoài POPE và CHAIR. MME, mười seed: tắt phần can thiệp thì điểm tăng 58,4, khoảng tin cậy 90 phần trăm từ cộng 44,9 đến cộng 71,9, nghĩa là phần can thiệp trừ điểm, và lợi ích còn lại của Fox đến từ lượt chạy kép. "
-              "MMBench: hiệu ứng cùng dấu paper nhưng nhỏ hơn, cộng 0,36 so với cộng 0,7, trong khi mức tuyệt đối của nhóm cao hơn paper tới tám điểm; CircularEval kéo mức xuống nhưng quá tay. Một điểm cần nói thật: ở CircularEval, trên một seed, "
-              "Fox hơn Sampling 3,29, ngoài khoảng dự đoán đã đăng ký trước, nên nhóm đang chạy thêm hai seed để biết đó là hiệu ứng hay nhiễu. MathVista, mười seed: Fox thấp hơn Sampling 0,94, ngược dấu paper.")
-cards = (("MME · 10 seed", "+58,4", "điểm khi tắt can thiệp (fox off − Fox), khoảng 90%: +44,9 đến +71,9"),
-         ("MMBench", "+0,36", "Fox − Sampling, 3 seed (paper +0,7); mức tuyệt đối 71,96 so với 63,1 của paper"),
-         ("MathVista · 10 seed", "−0,94", "Fox − Sampling, khoảng 90%: −1,65 đến −0,23 (paper +0,63)"))
-for k, (head, num, body) in enumerate(cards):
-    x = 0.89 + k * 3.92
-    add_card(s, x, 2.05, 3.72, 3.65)
-    add_text(s, x + 0.25, 2.2, 3.3, 0.5, [head], size=20, bold=True, after=0)
-    add_text(s, x + 0.25, 2.8, 3.3, 1.0, [num], size=44, bold=True, color=BLUE, after=0)
-    add_text(s, x + 0.25, 3.95, 3.25, 1.7, [body], size=16, color=INK, after=0)
-add_card(s, 0.89, 5.95, 11.56, 0.85, STRIP)
-add_text(s, 1.14, 6.02, 11.1, 0.75,
-         [[("CircularEval, 1 seed: ", {"bold": True}), ("Fox − Sampling = +3,29 (Ours, 1 seed); đang chạy thêm 2 seed.", {})]],
-         size=17, anchor=MSO_ANCHOR.MIDDLE, after=0)
+fig_slide(EB5, "5.6 Ablation: vùng layer (Figure 7)", figpath(7), "Figure 7: độ mạnh chẩn đoán của H_vis theo layer, khung đỏ là vùng can thiệp",
+          "Hình 7 của paper", ["|AUC − 0,5| của H_vis theo layer (max và mean)", "Khung đỏ: vùng can thiệp mặc định, layer sớm đến giữa"],
+          "• Fig 7: |AUC − 0,5| mỗi layer\n• Vùng can thiệp: layer 2–13")
 
-# --------------------------------------------------------------------------- #
-# 4.3b  MME figure
-# --------------------------------------------------------------------------- #
-s = new_slide("4 · KẾT QUẢ THỰC NGHIỆM", "4.3 MME (Figure 5)",
-              "Figure 5 của paper cho điểm MME theo từng tập con trên LLaVA-1.5 và InstructBLIP: Fox được báo là cải thiện tổng điểm trên mọi backbone. Nhóm đo MME bằng một bộ chấm tự viết vì bản phát hành không kèm script MME. "
-              "Kết quả của nhóm có chiều khác: tắt phần can thiệp thì điểm tăng 58,4 trên mười seed, nên phần can thiệp trừ điểm, còn lợi ích của Fox so với baseline đến từ lượt chạy kép.")
-fig(s, 5, 0.89, 1.95, 7.6, 4.3, "điểm MME theo tập con trên LLaVA-1.5 và InstructBLIP")
-caption(s, 0.89, 6.3, 7.6, "Hình 5 của paper: MME trên LLaVA-1.5 và InstructBLIP (Sampling, VCD, ICD, SID, Fox)")
-add_card(s, 8.8, 1.95, 3.65, 4.4)
-add_text(s, 9.05, 2.1, 3.2, 0.4, ["Ours"], size=20, bold=True, color=BLUE, after=0)
-add_text(s, 9.05, 2.7, 3.2, 1.0, ["+58,4"], size=44, bold=True, color=BLUE, after=0)
-add_text(s, 9.05, 3.85, 3.2, 2.4, ["fox off − Fox, 10 seed; khoảng 90%: +44,9 đến +71,9."], size=15, color=INK, after=0)
+fig_slide(EB5, "5.7 Ablation: chọn head (Figure 8)", figpath(8), "Figure 8: hiệu của head chẩn đoán trừ head ngẫu nhiên theo K",
+          "Hình 8 của paper", ["Δ Mean F1 và Δ Mean Acc theo K", "Head chẩn đoán hơn head ngẫu nhiên ở mọi K (chênh 0,36 đến 1,16 Mean Acc)"],
+          "• Fig 8: (Ours − Random) theo K\n• Chọn head theo chẩn đoán tốt hơn ngẫu nhiên", ours="head ngẫu nhiên +4,54 so với +5,03 của Fox (POPE-Adversarial, LLaVA-1.5).")
 
-# --------------------------------------------------------------------------- #
-# 5.1  ablation figures
-# --------------------------------------------------------------------------- #
-s = new_slide("5 · PHÂN TÍCH VÀ ABLATION", "5.1 Ablation: chọn head và cổng JSD", "")
-fig(s, 8, 0.89, 1.95, 5.6, 3.0, "hiệu của head chẩn đoán trừ head ngẫu nhiên theo K")
-caption(s, 0.89, 4.95, 5.6, "Hình 8 của paper: head chẩn đoán so với head ngẫu nhiên")
-add_text(s, 0.89, 5.4, 5.6, 1.3, [[("Ours: ", {"bold": True}), ("head ngẫu nhiên kém 0,49 trên tổng +5,03 (POPE-Adversarial, LLaVA-1.5).", {})]], size=16, color=NAVY, after=0)
-fig(s, 19, 6.95, 1.95, 5.5, 3.6, "ví dụ caption: giải mã không có cổng JSD mất thông tin ngữ cảnh, Fox đúng")
-caption(s, 6.95, 5.55, 5.5, "Hình 19 của paper: vai trò của cổng JSD")
-add_text(s, 6.95, 5.95, 5.5, 0.9, [[("Ours: ", {"bold": True}), ("trên POPE cổng gần như không hoạt động; thứ tự các chiến lược fusion ở Table 14 (CHAIR) bị đảo.", {})]], size=16, color=NAVY, after=0)
+s = new_slide(EB5, "5.8 Ablation: vị trí truy vấn (Table 12)",
+              "• Table 12 (cùng số liệu với Table 4): vị trí truy vấn Q\n• x_last + y_(t−1) cho Acc 85,99 và CHAIR_S 46,40\n• Ours: POPE-adversarial, 3 seed; hàng y_(t−1) only chưa chạy")
+names = {"random": "Random token", "mean_all": "Mean-pool (all tokens)", "x_last": "x_last only", "y_prev": "y_(t−1) only", "both": "x_last + y_(t−1) (Fox)"}
+rows = [(names[a], [(P.T12[a][i], D2["table12"][a][i]) for i in range(4)]) for a in P.T12]
+pe_table(s, ["Acc", "F1", "CHAIR_S", "CHAIR_I"], rows, 1.5, first_w=3.0, name="Table 12")
+add_text(s, 0.89, 5.6, 11.56, 0.7, [LEG], size=13, color=GREY, after=0)
 
-# --------------------------------------------------------------------------- #
-# 5.2  sensitivity
-# --------------------------------------------------------------------------- #
-s = new_slide("5 · PHÂN TÍCH VÀ ABLATION", "5.2 Độ nhạy siêu tham số", "")
-fig(s, 9, 0.89, 1.95, 11.56, 4.4, "CHAIR_S, CHAIR_I và F1 theo k, τ_JS và β trên LLaVA-1.5")
-caption(s, 0.89, 6.4, 11.56, "Hình 9 của paper: độ nhạy theo k, τ_JS, β trên LLaVA-1.5 (đường nét đứt: Sampling); InstructBLIP và Shikra ở phụ lục", size=14)
+s = new_slide(EB5, "5.9 Ablation: chiến lược hợp nhất (Table 14)",
+              "• Table 14: fixed (λ = α), dynamic (λ = d_t), hybrid (Eq. 7)\n• Paper: hybrid cho CHAIR_S 46,40, CHAIR_I 12,90\n• Ours: F1 mức đối tượng của CHAIR")
+nm = {"fixed": "Always fixed (λ = α)", "dynamic": "Always dynamic (λ = d_t)", "hybrid": "Hybrid, Eq. (7)"}
+rows = [(nm[f], [(P.T14[f][i], D2["table14"][f][i]) for i in range(3)]) for f in P.T14]
+pe_table(s, ["CHAIR_S", "CHAIR_I", "F1"], rows, 1.5, first_w=3.4, name="Table 14")
+add_text(s, 0.89, 4.3, 11.56, 0.7, [LEG], size=13, color=GREY, after=0)
 
-# --------------------------------------------------------------------------- #
-# 6  conclusion
-# --------------------------------------------------------------------------- #
-s = new_slide("6 · KẾT LUẬN", "6 Kết luận", "")
+fig_slide(EB5, "5.10 Vai trò của cổng JSD (Figure 19)", figpath(19), "Figure 19: giải mã không có cổng JSD mất thông tin ngữ cảnh",
+          "Hình 19 của paper (Appendix)", ["Không có cổng JSD: caption mất thông tin ngữ cảnh", "Có cổng (Fox): caption đúng"],
+          "• Fig 19: so sánh caption LLaVA-1.5, decoding without JSD, Fox\n• Gate bảo toàn ngữ cảnh", ours="số ở slide Table 14 phía trước.", fw=7.0)
+
+fig_slide(EB5, "5.11 Độ nhạy siêu tham số (Figure 9)", figpath(9), "Figure 9: CHAIR_S, CHAIR_I và F1 theo k, τ_JS và β trên LLaVA-1.5",
+          "Hình 9 của paper: đường nét đứt là Sampling; InstructBLIP và Shikra ở phụ lục", None,
+          "• Fig 9: ba lần quét k, τ_JS, β\n• Fig 16, 17: InstructBLIP và Shikra", fw=11.56)
+
+s = new_slide(EB5, "5.12 Độ nhạy của α (Table 7)",
+              "• Table 7: α từ 0 đến 3; Mean Acc tăng mạnh từ α = 0 lên 1 rồi bão hoà\n• Paper: trung bình ba split; Ours: adversarial, giải mã tham lam")
+rows = [(f"α = {a}", [(P.T7[a][i], D2["table7"][a][i]) for i in range(2)]) for a in P.T7]
+pe_table(s, ["Mean Acc", "Mean F1"], rows, 1.0, first_w=3.0, name="Table 7")
+add_text(s, 0.89, 4.5, 11.56, 0.9, ["Paper: trung bình ba split. Ours: chỉ POPE-adversarial, giải mã tham lam, một seed. " + LEG], size=13, color=GREY, after=0)
+
+s = new_slide(EB5, "5.13 Backbone mới (Table 10)",
+              "• Table 10 (Table 3 là bản trích): Qwen3-VL-8B và InternVL3-8B\n• POPE-Adversarial Acc, F1; CHAIR_S, CHAIR_I\n• Hàng “+ một từ”: câu lệnh trả lời một từ, không có trong paper")
+rows = []
+for bb in ("Qwen3-VL-8B", "InternVL3-8B"):
+    for m in ("sampling", "fox"):
+        rows.append((f"{bb} · {'Sampling' if m == 'sampling' else 'Fox'}", [(P.T10[bb][m][i], D2["table10"][bb][m][i]) for i in range(4)]))
+        if bb == "Qwen3-VL-8B":
+            rows.append((f"{bb} · {'Sampling' if m == 'sampling' else 'Fox'} + một từ", [(None, D2["table10"][bb][f"{m}_oneword"][i]) for i in range(4)]))
+pe_table(s, ["POPE Acc", "POPE F1", "CHAIR_S", "CHAIR_I"], rows, 1.5, first_w=3.6, size=14, row_h=0.4, name="Table 10")
+add_text(s, 0.89, 5.2, 11.56, 1.2, [LEG + " VCD, SID ở backbone mới: Ours chưa có."], size=13, color=GREY, after=0)
+
+s = new_slide(EB5, "5.14 Độ trễ (Table 6)",
+              "• Table 6: độ trễ trên LLaVA-1.5\n• Paper: Fox 1,87× Sampling; đo trên 8 A100\n• Ours: 2×T4 nên mức tuyệt đối khác; chỉ so được tỉ lệ")
+rows = [(P.LABEL[m] if m != "fox" else "Fox", [(P.T6[m][0], D2["table6"][m][0]), (P.T6[m][1], D2["table6"][m][1]), (P.T6[m][2], D2["table6"][m][2])]) for m in P.T6]
+pe_table(s, ["1/token (ms)", "10/token (ms)", "ACC (%)"], rows, 20.0, first_w=2.6, name="Table 6")
+add_text(s, 0.89, 5.0, 11.56, 1.3, ["Paper: 8×A100 · Ours: 2×T4: chỉ so được tỉ lệ Fox/Sampling (paper 1,87×; Ours 2,03×). " + LEG], size=13, color=GREY, after=0)
+
+fig_slide(EB5, "5.15 Ví dụ định tính: mô tả ảnh (Figure 10)", figpath(10), "Figure 10: mô tả ảnh của LLaVA, VCD và Fox",
+          "Hình 10 của paper (chữ đỏ: ảo giác)", None,
+          "• Fig 10: caption LLaVA, VCD, Fox cho cùng một ảnh\n• Chữ đỏ: ảo giác; Fox đúng", fw=11.56)
+fig_slide(EB5, "5.16 Ví dụ định tính: POPE (Figure 11)", figpath(11), "Figure 11: ví dụ POPE, LLaVA, InstructBLIP, Shikra và Fox",
+          "Hình 11 của paper", ["LLaVA, InstructBLIP, Shikra trả lời “Yes” cho vật thể không tồn tại", "Fox trả lời “No”"],
+          "• Fig 11: ví dụ POPE trên ba backbone\n• Baseline chịu thiên lệch tồn tại; Fox sửa", fw=6.0)
+
+# 6 --------------------------------------------------------------------------
+s = new_slide(EB6, "6 Kết luận",
+              "• Chẩn đoán head rủi ro bằng S = m_sys · H_vis\n• Can thiệp logit bằng bão hoà, không huấn luyện lại\n• Hợp nhất hai nhánh bằng cổng JSD\n• Kết quả trên POPE, CHAIR, MME")
 items = (("Chẩn đoán", "Đường tắt từ system prompt qua các head rủi ro; điểm S = m_sys · H_vis"),
-         ("Can thiệp", "Bão hòa logit attention ở các head rủi ro: L̃ = Π_dtype(L − γ); không huấn luyện lại"),
-         ("Hợp nhất", "Hai nhánh P_obs và P_do hòa giải bằng cổng JSD: z_final = z_obs + λ_t · z_do"),
+         ("Can thiệp", "Bão hoà logit attention ở các head rủi ro: L̃ = Π_dtype(L − γ); không huấn luyện lại"),
+         ("Hợp nhất", "Hai nhánh P_obs và P_do hoà giải bằng cổng JSD: z_final = z_obs + λ_t · z_do"),
          ("Kết quả", "POPE, CHAIR, MME trên LLaVA-1.5, InstructBLIP, Shikra; so với VCD, ICD, SID, OPERA"))
 for k, (head, body) in enumerate(items):
     y = 1.95 + k * 1.2
@@ -621,27 +686,71 @@ refs = ["[1] Liu Yu et al., Dismantling Pathological Shortcuts: A Causal Framewo
 add_text(s, 0.89, 2.0, 11.56, 4.8, refs, size=14, color=NAVY, after=6)
 
 # --------------------------------------------------------------------------- #
-# appendix figures
+# appendix
 # --------------------------------------------------------------------------- #
 REF_NEW = len(prs.slides) - N_ORIG
 page_no[0] += 1                    # the closing slide takes this slot, so appendix page numbers match slide positions
-APPX = ((6, "Đánh giá hỗ trợ bởi GPT-4V trên ba backbone", "điểm ACC và Detail của Baseline, VCD, SID, OPERA, Fox trên LLaVA, InstructBLIP, Shikra"),
-        (10, "So sánh mô tả ảnh: LLaVA, VCD và Fox", "caption của ba phương pháp cho cùng một ảnh; chữ đỏ là ảo giác"),
-        (12, "Ảo giác không do giảm khối lượng chú ý thị giác toàn cục", "phân bố khối lượng chú ý thị giác của mẫu đúng và mẫu ảo giác"),
-        (13, "Độ tin cậy vào system prompt tách mẫu ảo giác khỏi mẫu đúng", "đường ROC với tail=32 (AUC 0,7626) và tail=1 (AUC 0,8226)"),
-        (14, "Chẩn đoán mức mẫu và độ thưa của điểm rủi ro chung", "đường PR, ΔAUC của 32 head đầu và ROC AUC theo top-K"),
-        (15, "Biến đổi cấu trúc ở mức head sau can thiệp logit", "bốn ví dụ: chú ý thị giác và độ tin cậy vào system prompt trước và sau can thiệp"),
-        (16, "Độ nhạy tham số trên InstructBLIP", "CHAIR_S, CHAIR_I và F1 theo k, τ_JS và β"),
-        (17, "Độ nhạy tham số trên Shikra", "CHAIR_S, CHAIR_I và F1 theo k, τ_JS và β"),
-        (18, "MME trên Shikra", "điểm theo tập con trên Shikra: Sampling, VCD, ICD, SID, Fox"),
-        (20, "Ví dụ định tính trên LLaVA-1.5", "LLaVA-1.5 (Sampling) và Fox mô tả cùng một ảnh; chữ đỏ là ảo giác"),
-        (21, "Ví dụ định tính trên InstructBLIP", "InstructBLIP (Sampling) và Fox mô tả cùng một ảnh; chữ đỏ là ảo giác"),
-        (22, "Ví dụ định tính trên Shikra", "Shikra (Sampling) và Fox mô tả cùng một ảnh; chữ đỏ là ảo giác"))
-for k, (n, title, descr) in enumerate(APPX, 1):
-    s = new_slide("PHỤ LỤC · HÌNH TRONG PAPER", f"Phụ lục A.{k}  Hình {n} của paper",
-                  f"Figure {n} của paper (Fox, ICML 2026): {title}. Hình bổ sung của paper.")
-    fig(s, n, 0.89, 1.95, 11.56, 4.4, descr)
-    caption(s, 0.89, 6.4, 11.56, f"Hình {n}: {title}", size=14)
+APPX_EB = "PHỤ LỤC"
+k = [0]
+
+
+def appx_fig(n, title, descr):
+    k[0] += 1
+    fig_slide(APPX_EB, f"Phụ lục A.{k[0]}  Hình {n}: {title}", figpath(n), descr, f"Hình {n} của paper: {title}", None, f"• Fig {n}: {title}", fw=11.56)
+
+
+appx_fig(6, "đánh giá GPT-4V trên ba backbone", "ACC và Detail của Baseline, VCD, SID, OPERA, Fox")
+appx_fig(14, "độ thưa của điểm rủi ro chung", "PR, ΔAUC của 32 head đầu, ROC AUC theo top-K")
+appx_fig(16, "độ nhạy tham số trên InstructBLIP", "CHAIR_S, CHAIR_I, F1 theo k, τ_JS, β")
+appx_fig(17, "độ nhạy tham số trên Shikra", "CHAIR_S, CHAIR_I, F1 theo k, τ_JS, β")
+appx_fig(18, "MME trên Shikra", "điểm theo tập con trên Shikra")
+appx_fig(20, "ví dụ định tính trên LLaVA-1.5", "LLaVA-1.5 (Sampling) và Fox")
+appx_fig(21, "ví dụ định tính trên InstructBLIP", "InstructBLIP (Sampling) và Fox")
+appx_fig(22, "ví dụ định tính trên Shikra", "Shikra (Sampling) và Fox")
+
+
+def appx_pope(bb, label):
+    k[0] += 1
+    s = new_slide(APPX_EB, f"Phụ lục A.{k[0]}  Table 1: POPE trên {label}", f"• Table 1, phần {label}: accuracy theo ba split")
+    rows = [(P.LABEL[m] if m != "fox" else "Fox", [(P.T1[bb][m][i], D1["table1"][bb][m][i]) for i in range(3)]) for m in P.METHODS]
+    pe_table(s, ["Random", "Popular", "Adversarial"], rows, 1.0, first_w=2.0, name=f"Table 1 {label}")
+    add_text(s, 0.89, 6.1, 11.56, 0.6, [LEG], size=13, color=GREY, after=0)
+
+
+def appx_chair(bb, label):
+    k[0] += 1
+    s = new_slide(APPX_EB, f"Phụ lục A.{k[0]}  Table 2: CHAIR trên {label}", f"• Table 2, phần {label}: CHAIR_S và CHAIR_I")
+    rows = [(P.LABEL[m] if m != "fox" else "Fox", [(P.T2[bb][m][i], D1["table2"][bb][m][i]) for i in range(2)]) for m in P.METHODS]
+    pe_table(s, ["CHAIR_S", "CHAIR_I"], rows, 2.0, first_w=2.4, name=f"Table 2 {label}")
+    add_text(s, 0.89, 6.1, 11.56, 0.6, [LEG], size=13, color=GREY, after=0)
+
+
+appx_pope(P.IBLIP, "InstructBLIP")
+appx_pope(P.SHIKRA, "Shikra")
+appx_chair(P.IBLIP, "InstructBLIP")
+appx_chair(P.SHIKRA, "Shikra")
+
+k[0] += 1
+s = new_slide(APPX_EB, f"Phụ lục A.{k[0]}  Table 11: MMBench và MathVista", "• Table 11: MMBench (overall, reasoning, perception) và MathVista")
+rows = []
+for m in ("sampling", "vcd", "fox"):
+    rows.append((f"MMBench · {P.LABEL[m] if m != 'fox' else 'Fox'}", [(P.T11_MMB[m][i], D2["table11"]["mmbench"][m][i]) for i in range(3)]))
+for kk, v in P.T11_MV.items():
+    rows.append((f"MathVista · {kk}", [(v, D2["table11"]["mathvista"][kk]), (None, None), (None, None)]))
+pe_table(s, ["Overall / Acc", "Reasoning", "Perception"], rows, 2.0, first_w=3.6, size=14, row_h=0.4, name="Table 11")
+add_text(s, 0.89, 5.6, 11.56, 0.7, [LEG], size=13, color=GREY, after=0)
+
+k[0] += 1
+s = new_slide(APPX_EB, f"Phụ lục A.{k[0]}  Table 15: cửa sổ layer thủ công và tự động", "• Table 15: Acc POPE-adversarial, cửa sổ thủ công và tự động")
+rows = [["Model", "Thủ công", "Paper", "Ours", "Tự động", "Paper", "Ours"]]
+for mdl, (mw, ma, aw, aa) in P.T15.items():
+    o = D2["table15"][mdl]
+    ov0 = o[0][0] if o[0] else None
+    ov1 = o[1][0] if o[1] else None
+    rows.append([mdl, mw, (fmt(ma), {"color": GREY, "bold": False}), (fmt(ov0), {"bold": True, "fill": tint(ma, ov0, 1.0) or "FFFFFF"}),
+                 aw, (fmt(aa), {"color": GREY, "bold": False}), (fmt(ov1), {"bold": True, "fill": tint(aa, ov1, 1.0) or "FFFFFF"})])
+add_table(s, 0.89, 2.0, 11.56, [2.6, 1.5, 1.4, 1.4, 1.5, 1.4, 1.4], rows, size=15, row_h=0.55, name="Table 15")
+add_text(s, 0.89, 5.6, 11.56, 0.7, [LEG], size=13, color=GREY, after=0)
 
 # --------------------------------------------------------------------------- #
 # closing slide
@@ -659,7 +768,7 @@ for shp in list(toc.shapes):
         shp._element.getparent().remove(shp._element)
     elif shp.name == "Text 44":
         shp.text_frame.paragraphs[0].runs[0].text = "CS2229 · Fox"
-for col, items in ((0.89, SECTIONS[:3]), (7.1, SECTIONS[3:])):
+for col, items in ((0.89, SECTIONS[:4]), (7.1, SECTIONS[4:])):
     y = 1.98
     for head, subs in items:
         pg = pages(subs[0][1]) if len(subs) == 1 and not subs[0][0] else ""
