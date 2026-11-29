@@ -4,7 +4,11 @@ Mục tiêu: truyền đạt nội dung của paper trong 10–20 phút (bài ch
 
 Tiêu chí: (1) mục mang một luận điểm của paper; (2) không lặp bằng chứng đã có ở slide khác; (3) là câu hỏi giám khảo dễ hỏi. Nguồn: ba góc nhìn tranh luận (luận điểm–bằng chứng, thời gian nói, giám khảo).
 
-## Bài chính
+## Thay đổi sau phản hồi (ngày 30/11)
+
+Thêm phần 2 (Cơ sở lý thuyết, 6 slide: token và LVLM, logit–softmax–sinh token, attention và head, entropy và JSD, mediator và do-operator, độ chính xác số) để giới thiệu dần từng khái niệm trước phần phương pháp. Để giữ trong ~22 slide, ba slide chuyển xuống phụ lục: độ tin cậy vào system prompt (Hình 13), tổng quát hoá sang backbone mới (Table 10), chi phí suy luận (Table 6). Tiêu đề slide không còn nhắc số Figure/Table; số hình ghi ở dòng nguồn.
+
+## Bài chính (bảng dưới là phiên bản trước phần lý thuyết)
 | Slide | Vì sao ở bài chính |
 |---|---|
 | 1.1 Ảo giác và giả định cường độ chú ý | Đặt bài toán và giả định mà paper bác bỏ |

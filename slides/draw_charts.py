@@ -50,9 +50,134 @@ def fig15() -> Path:
     return path
 
 
+GREEN = "#3A8F5B"
+GROUP = {"sys": ORANGE, "vis": BLUE, "txt": GREEN}
+
+
+def _save(fig, name: str) -> Path:
+    fig.tight_layout()
+    path = OUT / name
+    fig.savefig(path)
+    plt.close(fig)
+    return path
+
+
+def _theme():
+    sns.set_theme(style="whitegrid", font="serif", rc=dict(plt.rcParams))
+    plt.rcParams["font.serif"] = ["Times New Roman", "STIXGeneral", "DejaVu Serif"]
+
+
+def tokens() -> Path:
+    """The input X as a strip of tokens: system prompt, image tokens, text tokens, then the generated token."""
+    from matplotlib.patches import FancyBboxPatch
+    _theme()
+    fig, ax = plt.subplots(figsize=(10.5, 2.9), dpi=250)
+    ax.set_xlim(0, 21)
+    ax.set_ylim(0, 3.2)
+    ax.axis("off")
+    seq = [("sys", "sys")] * 3 + [("vis", "v")] * 8 + [("txt", "txt")] * 4
+    x = 0.2
+    spans = {}
+    for i, (g, lab) in enumerate(seq):
+        ax.add_patch(FancyBboxPatch((x, 1.0), 0.95, 1.0, boxstyle="round,pad=0.02", fc=GROUP[g], ec=NAVY, lw=1.2, alpha=0.9))
+        ax.text(x + 0.475, 1.5, lab if g != "vis" else ("…" if i == 8 else "v"), ha="center", va="center", color="white", fontsize=13)
+        spans.setdefault(g, [x, x])[1] = x + 0.95
+        x += 1.1
+    ax.add_patch(FancyBboxPatch((x + 0.6, 1.0), 1.5, 1.0, boxstyle="round,pad=0.02", fc="white", ec=NAVY, lw=1.6, ls="--"))
+    ax.text(x + 1.35, 1.5, "$y_t$", ha="center", va="center", fontsize=17)
+    ax.annotate("", xy=(x + 0.55, 1.5), xytext=(x - 0.1, 1.5), arrowprops=dict(arrowstyle="->", color=NAVY, lw=1.8))
+    for g, name in (("sys", "$\\mathbf{X}_{sys}$ (system prompt)"), ("vis", "$\\mathbf{X}_{vis}$ (token ảnh)"), ("txt", "$\\mathbf{X}_{txt}$ (câu hỏi)")):
+        x0, x1 = spans[g]
+        ax.plot([x0, x1], [0.8, 0.8], color=GROUP[g], lw=3)
+        ax.text((x0 + x1) / 2, 0.35, name, ha="center", va="center", fontsize=14, color=NAVY)
+    ax.text(x + 1.35, 2.5, "token được sinh", ha="center", fontsize=13, color=NAVY)
+    return _save(fig, "theory_tokens.png")
+
+
+def softmax_bars() -> Path:
+    """Logits of three candidate words and the probabilities softmax turns them into."""
+    import numpy as np
+    _theme()
+    words = ["car", "bus", "truck"]
+    z = np.array([2.0, 1.0, 0.1])
+    p = np.exp(z) / np.exp(z).sum()
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.9), dpi=250)
+    for ax, vals, title, col, fmt in ((axes[0], z, "Logit (điểm thô)", BLUE, "{:.1f}"), (axes[1], p, "Xác suất sau softmax", ORANGE, "{:.2f}")):
+        sns.barplot(x=words, y=vals, color=col, ax=ax)
+        for c in ax.containers:
+            ax.bar_label(c, labels=[fmt.format(v).replace(".", ",") for v in vals], padding=3)
+        ax.set_title(title, fontsize=16)
+        ax.set_ylim(0, max(vals) * 1.25)
+    axes[1].set_ylim(0, 1)
+    sns.despine()
+    return _save(fig, "theory_softmax.png")
+
+
+def attention_row() -> Path:
+    """One row of an attention matrix over six tokens, coloured by group."""
+    _theme()
+    labels = ["sys", "txt", "v1", "v2", "v3", "v4"]
+    groups = ["sys", "txt", "vis", "vis", "vis", "vis"]
+    vals = [0.50, 0.10, 0.20, 0.10, 0.05, 0.05]
+    fig, ax = plt.subplots(figsize=(8.2, 4.2), dpi=250)
+    bars = ax.bar(labels, vals, color=[GROUP[g] for g in groups], edgecolor=NAVY)
+    ax.bar_label(bars, labels=[f"{v:.2f}".replace(".", ",") for v in vals], padding=3)
+    ax.set_ylim(0, 0.65)
+    ax.set_ylabel("trọng số chú ý A")
+    ax.set_title("Một hàng attention: token hiện tại nhìn vào đâu (tổng = 1)", fontsize=15)
+    from matplotlib.patches import Patch
+    ax.legend(handles=[Patch(color=GROUP["sys"], label="system prompt"), Patch(color=GROUP["txt"], label="văn bản"), Patch(color=GROUP["vis"], label="ảnh")], frameon=False)
+    sns.despine()
+    return _save(fig, "theory_attention_row.png")
+
+
+def entropy_panels() -> Path:
+    """Entropy of a focused versus a spread-out attention over four image tokens."""
+    import numpy as np
+    _theme()
+    cases = (("Tập trung", [0.7, 0.1, 0.1, 0.1]), ("Dàn đều", [0.25, 0.25, 0.25, 0.25]))
+    fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.6), dpi=250, sharey=True)
+    for ax, (name, p) in zip(axes, cases):
+        p = np.array(p)
+        h = -(p * np.log(p)).sum()
+        bars = ax.bar(["v1", "v2", "v3", "v4"], p, color=BLUE, edgecolor=NAVY)
+        ax.bar_label(bars, labels=[f"{v:.2f}".replace(".", ",") for v in p], padding=2)
+        ax.set_title(f"{name}: Entropy = {h:.2f}".replace(".", ","), fontsize=15)
+        ax.set_ylim(0, 0.85)
+    axes[0].set_ylabel("chú ý đã chuẩn hoá")
+    sns.despine()
+    return _save(fig, "theory_entropy.png")
+
+
+def causal_graphs() -> Path:
+    """See versus do: X -> M -> Y, and the same graph after do(M) removes the arrow into M."""
+    from matplotlib.patches import Circle
+    _theme()
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.6), dpi=250)
+    for ax, title, intervene in ((axes[0], "Quan sát", False), (axes[1], "Can thiệp do(M)", True)):
+        ax.set_xlim(0, 10)
+        ax.set_ylim(0, 4)
+        ax.axis("off")
+        ax.set_title(title, fontsize=17)
+        pos = {"X": (1.4, 1.8), "M": (5, 1.8), "Y": (8.6, 1.8)}
+        for k, (x, y) in pos.items():
+            ax.add_patch(Circle((x, y), 0.8, fc=("#FDE7C8" if (k == "M" and intervene) else "#E4EBF8"), ec=NAVY, lw=1.6))
+            ax.text(x, y, k, ha="center", va="center", fontsize=20)
+        ax.annotate("", xy=(4.1, 1.8), xytext=(2.3, 1.8), arrowprops=dict(arrowstyle="->", lw=2, color=NAVY))
+        ax.annotate("", xy=(7.7, 1.8), xytext=(5.9, 1.8), arrowprops=dict(arrowstyle="->", lw=2, color=NAVY))
+        if intervene:
+            ax.plot([3.0, 3.4], [2.15, 1.45], color="#B3261E", lw=3)
+            ax.plot([3.4, 3.0], [2.15, 1.45], color="#B3261E", lw=3)
+            ax.text(5, 0.45, "M bị ép về một giá trị cố định", ha="center", fontsize=14, color="#B3261E")
+        else:
+            ax.text(5, 0.45, "ảnh hưởng của X đi qua M", ha="center", fontsize=14)
+    return _save(fig, "theory_causal.png")
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
-    print("wrote", fig15().relative_to(REPO))
+    for fn in (fig15, tokens, softmax_bars, attention_row, entropy_panels, causal_graphs):
+        print("wrote", fn().relative_to(REPO))
     return 0
 
 

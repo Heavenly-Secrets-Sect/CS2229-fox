@@ -69,9 +69,15 @@ FORMULAS: Dict[str, str] = {
     "f_lambda": r"\Large $\lambda_t=\begin{cases}\alpha, & d_t<\tau_{\mathrm{JS}}\\[2pt] d_t, & d_t\ge\tau_{\mathrm{JS}}\end{cases}\qquad\text{(Eq. 7)}$",
     "f_zfinal": r"\Large $\mathbf{z}_{final}=\mathbf{z}_{\obs}+\lambda_t\cdot\mathbf{z}_{\dop},\qquad y_t\sim\mathrm{Softmax}\big(\mathbf{z}_{final}\big)$",
     "f_gate": r"\Large $Y_{\mathrm{final}}\sim\mathrm{Softmax}\big(f_{\mathrm{gate}}(\mathbf{z}_{\obs},\mathbf{z}_{\dop})\big)\qquad\text{(Eq. 1)}$",
+    # --- background concepts (theory section of the talk) ----------------------------------------------------
+    "f_softmax": r"\Large $\mathrm{Softmax}(\mathbf{z})_i=\dfrac{e^{z_i}}{\sum_j e^{z_j}}$",
+    "f_entropy": r"\Large $\mathrm{Entropy}(p)=-\sum_{j} p_j\,\ln p_j,\qquad 0\le \mathrm{Entropy}(p)\le \ln N$",
+    "f_jsd": r"\Large $\mathrm{JSD}(P\,\|\,Q)=\tfrac12\mathrm{KL}(P\,\|\,M)+\tfrac12\mathrm{KL}(Q\,\|\,M)$",
+    "f_see": r"\Large $P\big(Y\mid X=x\big)$",
+    "f_do": r"\Large $P\big(Y\mid \mathrm{do}(X=x)\big)$",
     # --- what the audit found (ours) -----------------------------------------------------------------------------
-    "f_shift": r"\Large $\mathrm{Softmax}\big(\Lg-\gamma\mathbf{1}\big)=\mathrm{Softmax}\big(\Lg\big)\quad\text{in exact arithmetic}$",
-    "f_cast": r"\Large $\text{what survives:}\quad \mathrm{fl}_{16}\big(\Lg-\gamma\big),\qquad \mathrm{ulp}_{16}\big(10^{4}\big)=8$",
+    "f_shift": r"\Large $\mathrm{Softmax}\big(\Lg-\gamma\mathbf{1}\big)=\mathrm{Softmax}\big(\Lg\big)\quad\text{khi tính chính xác}$",
+    "f_cast": r"\Large $\text{khi tính bằng fp16:}\quad \mathrm{fl}_{16}\big(\Lg-\gamma\big),\qquad \mathrm{ulp}_{16}\big(10^{4}\big)=8$",
     "f_decomp": r"\Large $\underbrace{+5.03}_{\text{Fox}}\ \approx\ \underbrace{2.2}_{\text{two-branch fusion}}\ +\ \underbrace{2.8}_{\text{fp16 rounding}}$",
 }
 
