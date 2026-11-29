@@ -1816,6 +1816,23 @@ InternVL3 is not included (its Fox POPE run costs about 5.5 h per seed).
 
 **Result (r39):** Sampling 87.32, Fox 86.89 on POPE-Adversarial (3 seeds) against the paper's 86.43 and 87.03, so the level gap is the prompt; Fox - Sampling is -0.43, not the paper's +0.60 (VALIDATION V22).
 
+### 3.26 Three follow-up experiments added after results (r44, 2026-11-29)
+
+Each answers a question a finished result left open; none changes a protocol that already
+produced a number.
+
+1. **CircularEval, seeds 43 and 44** (`table11_mmbench_circular`, Sampling, Fox, VCD). V20b
+   pre-registered Fox - Sampling in [-2.0, +2.5]; seed 42 gave +3.29, and that Fox file is the
+   union of two sessions' draws. Two more seeds say whether +3.29 is the effect or a draw.
+2. **InternVL3 POPE with the one-word suffix** (`table10_internvl3_oneword`, Sampling and Fox, 3
+   seeds), a labelled variant like 3.25. Under the bare question InternVL3 truncates about 6% of
+   answers and Fox - Sampling is +3.2, four times the paper's; for Qwen3-VL the suffix moved it from
+   +2.05 to -0.43 (V22).
+3. **Table 15, LLaVA-1.5 window L3-15** (`table15`, 3 seeds): the paper's automatic window (81.27),
+   the one cell with a paper value and no run of ours.
+
+About 62 GPU-h in nine sessions of at most 8.4 h.
+
 ## 4. In the release, absent here
 
 | | Why |

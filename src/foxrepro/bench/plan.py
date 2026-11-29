@@ -1844,6 +1844,36 @@ def _build_plan() -> List[Job]:
             seed=42,
             note=f"V20 CircularEval: MMBench dev, {method}, all rotations"))
 
+    # r44: three experiments that answer a question a result left open.
+    #
+    # 1. CircularEval at seeds 43 and 44. V20b prediction 4 said Fox - Sampling
+    #    lies in [-2.0, +2.5]; the one seed (42) gave +3.29 (VALIDATION V20b).
+    #    One seed cannot say whether that is the effect or draw noise, and the
+    #    Fox file there is a union of two sessions.
+    for seed in (43, 44):
+        for method in ("sampling", "fox", "vcd"):
+            jobs.append(Job(
+                "table11_mmbench_circular", method, "mmbench_circular", "dev",
+                seed=seed,
+                note=f"V20b follow-up: CircularEval, {method}, seed {seed}"))
+    # 2. InternVL3 POPE with the one-word suffix. Qwen3-VL's 18-point gap was
+    #    the prompt and Fox - Sampling went from +2.05 to -0.43 once it was
+    #    fixed (V22). InternVL3 has the same truncation at ~6% under the bare
+    #    question and Fox - Sampling is +3.2 there, four times the paper's.
+    for seed in SEEDS_BREADTH:
+        for method in ("sampling_internvl3", "fox_internvl3"):
+            jobs.append(Job(
+                "table10_internvl3_oneword", method, "pope", "adversarial",
+                seed=seed, model_id=INTERNVL3_MODEL_ID, system_prompt_id="none",
+                prompt_template_id="pope_causalmm",
+                note="Table 10 InternVL3 POPE-Adversarial, one-word suffix"))
+    # 3. Table 15, LLaVA-1.5's automatic window L3-15 (the paper's 81.27), the
+    #    one cell of the table with a paper value and no run of ours.
+    for seed in SEEDS_BREADTH:
+        jobs.append(Job("table15", "fox", "pope", "adversarial", seed=seed,
+                        intervention_layers="3-15",
+                        note="Table 15: the paper's automatic window for LLaVA-1.5"))
+
     # ---- Figures 16 and 17: k, tau_JS, beta on InstructBLIP and Shikra ----- #
     # "Parameter sensitivity ... on captioning performance (CHAIR_S, CHAIR_I
     # and F1), evaluated on 500 COCO samples." The paper's grids are not

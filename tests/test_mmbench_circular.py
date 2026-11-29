@@ -354,11 +354,16 @@ class TestPlanJobs(unittest.TestCase):
     def jobs(self):
         return [j for j in PLAN if j.target == "table11_mmbench_circular"]
 
-    def test_three_arms_seed_42_only(self) -> None:
+    def test_three_arms_at_seeds_42_to_44(self) -> None:
+        # Seed 42 was the V20 run; 43 and 44 were added after V20b's Fox - Sampling
+        # of +3.29 fell outside the pre-registered band on that one seed.
         js = self.jobs()
         self.assertEqual({j.method for j in js}, {"sampling", "fox", "vcd"})
-        self.assertEqual(len(js), 3)
-        self.assertEqual({j.seed for j in js}, {42})
+        self.assertEqual(len(js), 9)
+        self.assertEqual({j.seed for j in js}, {42, 43, 44})
+        for seed in (42, 43, 44):
+            self.assertEqual({j.method for j in js if j.seed == seed},
+                             {"sampling", "fox", "vcd"})
         self.assertEqual({(j.benchmark, j.split) for j in js},
                          {("mmbench_circular", "dev")})
 

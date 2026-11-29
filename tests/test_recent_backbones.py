@@ -505,7 +505,7 @@ class TestPlan(unittest.TestCase):
         from foxrepro.bench import plan as P
         self.P = P
         self.jobs = [j for j in P.PLAN if j.target.startswith("table10_")
-                     and j.target != "table10_qwen3vl_oneword"]
+                     and not j.target.endswith("_oneword")]
 
     def test_the_jobs_are_exactly_table10(self) -> None:
         P = self.P
@@ -547,6 +547,16 @@ class TestPlan(unittest.TestCase):
             self.assertEqual(j.model_id, self.P.QWEN3VL_MODEL_ID)
             self.assertIsNone(j.k)
             self.assertIsNone(j.tau_js)
+
+    def test_the_internvl3_one_word_arm_changes_only_the_prompt(self) -> None:
+        js = [j for j in self.P.PLAN if j.target == "table10_internvl3_oneword"]
+        self.assertEqual(len(js), 6)
+        self.assertEqual({j.method for j in js}, {"sampling_internvl3", "fox_internvl3"})
+        self.assertEqual({j.seed for j in js}, {42, 43, 44})
+        for j in js:
+            self.assertEqual(j.prompt_template_id, "pope_causalmm")
+            self.assertEqual(j.system_prompt_id, "none")   # InternVL3 refuses any other
+            self.assertEqual(j.model_id, self.P.INTERNVL3_MODEL_ID)
 
     def test_ids_are_unique_and_no_existing_job_changed(self) -> None:
         ids = [j.job_id() for j in self.P.PLAN]

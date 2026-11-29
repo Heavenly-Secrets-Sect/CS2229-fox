@@ -1,21 +1,175 @@
 {
-  "round": "r43",
+  "round": "r44",
   "order": "balanced",
-  "n_sessions": 1,
+  "n_sessions": 9,
   "budget_hours": 11.0,
   "n_calibrated": 0,
   "in_flight_excluded": [],
   "chunks_waiting": [],
   "jobs": {
-    "table2_opera:opera:chair:val2014_500:greedy:from400": {
-      "id": "table2_opera:opera:chair:val2014_500:greedy:from400",
-      "target": "table2_opera",
-      "note": "OPERA with rollback on CHAIR, samples 400-499 of 500; ~40 h in all",
-      "command": "python -m foxrepro.bench.generate --method opera --benchmark chair --split val2014_500 --model-id llava-hf/llava-1.5-7b-hf --dtype fp16 --device-map auto --seed 42 --decoding greedy --system-prompt llava_v1 --wrapper released --prompt-template-id chair_v1",
-      "est_s": 29177.3,
-      "run_file": "m-opera__b-chair__s-val2014_500__seed-42__dt-fp16__v-greedy-4a534adb.jsonl",
-      "n_samples": 500,
-      "resume_from": 400,
+    "table11_mmbench_circular:fox:mmbench_circular:dev:s43": {
+      "id": "table11_mmbench_circular:fox:mmbench_circular:dev:s43",
+      "target": "table11_mmbench_circular",
+      "note": "V20b follow-up: CircularEval, fox, seed 43",
+      "command": "python -m foxrepro.bench.generate --method fox --benchmark mmbench_circular --split dev --model-id llava-hf/llava-1.5-7b-hf --dtype fp16 --device-map auto --seed 43 --decoding sampling --system-prompt llava_v1 --wrapper released --prompt-template-id mmbench_circular_v0_letter --mode as_implemented --logit-dtype native",
+      "est_s": 24790.1,
+      "run_file": "m-fox__b-mmbench_circular__s-dev__seed-43__dt-fp16__v-sampling-05f6b0da.jsonl",
+      "n_samples": 16864,
+      "resume_from": 0,
+      "measured": false
+    },
+    "table11_mmbench_circular:vcd:mmbench_circular:dev:s43": {
+      "id": "table11_mmbench_circular:vcd:mmbench_circular:dev:s43",
+      "target": "table11_mmbench_circular",
+      "note": "V20b follow-up: CircularEval, vcd, seed 43",
+      "command": "python -m foxrepro.bench.generate --method vcd --benchmark mmbench_circular --split dev --model-id llava-hf/llava-1.5-7b-hf --dtype fp16 --device-map auto --seed 43 --decoding sampling --system-prompt llava_v1 --wrapper released --prompt-template-id mmbench_circular_v0_letter",
+      "est_s": 24790.1,
+      "run_file": "m-vcd__b-mmbench_circular__s-dev__seed-43__dt-fp16__v-sampling-05f6b0da.jsonl",
+      "n_samples": 16864,
+      "resume_from": 0,
+      "measured": false
+    },
+    "table11_mmbench_circular:fox:mmbench_circular:dev:s44": {
+      "id": "table11_mmbench_circular:fox:mmbench_circular:dev:s44",
+      "target": "table11_mmbench_circular",
+      "note": "V20b follow-up: CircularEval, fox, seed 44",
+      "command": "python -m foxrepro.bench.generate --method fox --benchmark mmbench_circular --split dev --model-id llava-hf/llava-1.5-7b-hf --dtype fp16 --device-map auto --seed 44 --decoding sampling --system-prompt llava_v1 --wrapper released --prompt-template-id mmbench_circular_v0_letter --mode as_implemented --logit-dtype native",
+      "est_s": 24790.1,
+      "run_file": "m-fox__b-mmbench_circular__s-dev__seed-44__dt-fp16__v-sampling-05f6b0da.jsonl",
+      "n_samples": 16864,
+      "resume_from": 0,
+      "measured": false
+    },
+    "table11_mmbench_circular:vcd:mmbench_circular:dev:s44": {
+      "id": "table11_mmbench_circular:vcd:mmbench_circular:dev:s44",
+      "target": "table11_mmbench_circular",
+      "note": "V20b follow-up: CircularEval, vcd, seed 44",
+      "command": "python -m foxrepro.bench.generate --method vcd --benchmark mmbench_circular --split dev --model-id llava-hf/llava-1.5-7b-hf --dtype fp16 --device-map auto --seed 44 --decoding sampling --system-prompt llava_v1 --wrapper released --prompt-template-id mmbench_circular_v0_letter",
+      "est_s": 24790.1,
+      "run_file": "m-vcd__b-mmbench_circular__s-dev__seed-44__dt-fp16__v-sampling-05f6b0da.jsonl",
+      "n_samples": 16864,
+      "resume_from": 0,
+      "measured": false
+    },
+    "table10_internvl3_oneword:sampling_internvl3:pope:adversarial:ivl3:spnone:pope_causalmm:s44": {
+      "id": "table10_internvl3_oneword:sampling_internvl3:pope:adversarial:ivl3:spnone:pope_causalmm:s44",
+      "target": "table10_internvl3_oneword",
+      "note": "Table 10 InternVL3 POPE-Adversarial, one-word suffix",
+      "command": "python -m foxrepro.bench.generate --method sampling_internvl3 --benchmark pope --split adversarial --model-id OpenGVLab/InternVL3-8B-hf --dtype fp16 --device-map auto --seed 44 --decoding sampling --system-prompt none --wrapper released --prompt-template-id pope_causalmm",
+      "est_s": 10065.0,
+      "run_file": "m-sampling_internvl3__b-pope__s-adversarial__seed-44__dt-fp16__v-sampling-4e2bd29c.jsonl",
+      "n_samples": 3000,
+      "resume_from": 0,
+      "measured": false
+    },
+    "table10_internvl3_oneword:fox_internvl3:pope:adversarial:ivl3:spnone:pope_causalmm": {
+      "id": "table10_internvl3_oneword:fox_internvl3:pope:adversarial:ivl3:spnone:pope_causalmm",
+      "target": "table10_internvl3_oneword",
+      "note": "Table 10 InternVL3 POPE-Adversarial, one-word suffix",
+      "command": "python -m foxrepro.bench.generate --method fox_internvl3 --benchmark pope --split adversarial --model-id OpenGVLab/InternVL3-8B-hf --dtype fp16 --device-map auto --seed 42 --decoding sampling --system-prompt none --wrapper released --prompt-template-id pope_causalmm --mode as_implemented --logit-dtype native",
+      "est_s": 20130.0,
+      "run_file": "m-fox_internvl3__b-pope__s-adversarial__seed-42__dt-fp16__v-sampling-4e2bd29c.jsonl",
+      "n_samples": 3000,
+      "resume_from": 0,
+      "measured": false
+    },
+    "table15:fox:pope:adversarial:L3-15": {
+      "id": "table15:fox:pope:adversarial:L3-15",
+      "target": "table15",
+      "note": "Table 15: the paper's automatic window for LLaVA-1.5",
+      "command": "python -m foxrepro.bench.generate --method fox --benchmark pope --split adversarial --model-id llava-hf/llava-1.5-7b-hf --dtype fp16 --device-map auto --seed 42 --decoding sampling --system-prompt llava_v1 --wrapper released --prompt-template-id pope_v0_raw --mode as_implemented --logit-dtype native --intervention-layers 3-15",
+      "est_s": 3300.0,
+      "run_file": "m-fox__b-pope__s-adversarial__seed-42__dt-fp16__v-sampling-748e2fba.jsonl",
+      "n_samples": 3000,
+      "resume_from": 0,
+      "measured": false
+    },
+    "table10_internvl3_oneword:fox_internvl3:pope:adversarial:ivl3:spnone:pope_causalmm:s43": {
+      "id": "table10_internvl3_oneword:fox_internvl3:pope:adversarial:ivl3:spnone:pope_causalmm:s43",
+      "target": "table10_internvl3_oneword",
+      "note": "Table 10 InternVL3 POPE-Adversarial, one-word suffix",
+      "command": "python -m foxrepro.bench.generate --method fox_internvl3 --benchmark pope --split adversarial --model-id OpenGVLab/InternVL3-8B-hf --dtype fp16 --device-map auto --seed 43 --decoding sampling --system-prompt none --wrapper released --prompt-template-id pope_causalmm --mode as_implemented --logit-dtype native",
+      "est_s": 20130.0,
+      "run_file": "m-fox_internvl3__b-pope__s-adversarial__seed-43__dt-fp16__v-sampling-4e2bd29c.jsonl",
+      "n_samples": 3000,
+      "resume_from": 0,
+      "measured": false
+    },
+    "table15:fox:pope:adversarial:L3-15:s43": {
+      "id": "table15:fox:pope:adversarial:L3-15:s43",
+      "target": "table15",
+      "note": "Table 15: the paper's automatic window for LLaVA-1.5",
+      "command": "python -m foxrepro.bench.generate --method fox --benchmark pope --split adversarial --model-id llava-hf/llava-1.5-7b-hf --dtype fp16 --device-map auto --seed 43 --decoding sampling --system-prompt llava_v1 --wrapper released --prompt-template-id pope_v0_raw --mode as_implemented --logit-dtype native --intervention-layers 3-15",
+      "est_s": 3300.0,
+      "run_file": "m-fox__b-pope__s-adversarial__seed-43__dt-fp16__v-sampling-748e2fba.jsonl",
+      "n_samples": 3000,
+      "resume_from": 0,
+      "measured": false
+    },
+    "table10_internvl3_oneword:fox_internvl3:pope:adversarial:ivl3:spnone:pope_causalmm:s44": {
+      "id": "table10_internvl3_oneword:fox_internvl3:pope:adversarial:ivl3:spnone:pope_causalmm:s44",
+      "target": "table10_internvl3_oneword",
+      "note": "Table 10 InternVL3 POPE-Adversarial, one-word suffix",
+      "command": "python -m foxrepro.bench.generate --method fox_internvl3 --benchmark pope --split adversarial --model-id OpenGVLab/InternVL3-8B-hf --dtype fp16 --device-map auto --seed 44 --decoding sampling --system-prompt none --wrapper released --prompt-template-id pope_causalmm --mode as_implemented --logit-dtype native",
+      "est_s": 20130.0,
+      "run_file": "m-fox_internvl3__b-pope__s-adversarial__seed-44__dt-fp16__v-sampling-4e2bd29c.jsonl",
+      "n_samples": 3000,
+      "resume_from": 0,
+      "measured": false
+    },
+    "table15:fox:pope:adversarial:L3-15:s44": {
+      "id": "table15:fox:pope:adversarial:L3-15:s44",
+      "target": "table15",
+      "note": "Table 15: the paper's automatic window for LLaVA-1.5",
+      "command": "python -m foxrepro.bench.generate --method fox --benchmark pope --split adversarial --model-id llava-hf/llava-1.5-7b-hf --dtype fp16 --device-map auto --seed 44 --decoding sampling --system-prompt llava_v1 --wrapper released --prompt-template-id pope_v0_raw --mode as_implemented --logit-dtype native --intervention-layers 3-15",
+      "est_s": 3300.0,
+      "run_file": "m-fox__b-pope__s-adversarial__seed-44__dt-fp16__v-sampling-748e2fba.jsonl",
+      "n_samples": 3000,
+      "resume_from": 0,
+      "measured": false
+    },
+    "table10_internvl3_oneword:sampling_internvl3:pope:adversarial:ivl3:spnone:pope_causalmm": {
+      "id": "table10_internvl3_oneword:sampling_internvl3:pope:adversarial:ivl3:spnone:pope_causalmm",
+      "target": "table10_internvl3_oneword",
+      "note": "Table 10 InternVL3 POPE-Adversarial, one-word suffix",
+      "command": "python -m foxrepro.bench.generate --method sampling_internvl3 --benchmark pope --split adversarial --model-id OpenGVLab/InternVL3-8B-hf --dtype fp16 --device-map auto --seed 42 --decoding sampling --system-prompt none --wrapper released --prompt-template-id pope_causalmm",
+      "est_s": 10065.0,
+      "run_file": "m-sampling_internvl3__b-pope__s-adversarial__seed-42__dt-fp16__v-sampling-4e2bd29c.jsonl",
+      "n_samples": 3000,
+      "resume_from": 0,
+      "measured": false
+    },
+    "table11_mmbench_circular:sampling:mmbench_circular:dev:s43": {
+      "id": "table11_mmbench_circular:sampling:mmbench_circular:dev:s43",
+      "target": "table11_mmbench_circular",
+      "note": "V20b follow-up: CircularEval, sampling, seed 43",
+      "command": "python -m foxrepro.bench.generate --method sampling --benchmark mmbench_circular --split dev --model-id llava-hf/llava-1.5-7b-hf --dtype fp16 --device-map auto --seed 43 --decoding sampling --system-prompt llava_v1 --wrapper released --prompt-template-id mmbench_circular_v0_letter",
+      "est_s": 12310.7,
+      "run_file": "m-sampling__b-mmbench_circular__s-dev__seed-43__dt-fp16__v-sampling-05f6b0da.jsonl",
+      "n_samples": 16864,
+      "resume_from": 0,
+      "measured": false
+    },
+    "table10_internvl3_oneword:sampling_internvl3:pope:adversarial:ivl3:spnone:pope_causalmm:s43": {
+      "id": "table10_internvl3_oneword:sampling_internvl3:pope:adversarial:ivl3:spnone:pope_causalmm:s43",
+      "target": "table10_internvl3_oneword",
+      "note": "Table 10 InternVL3 POPE-Adversarial, one-word suffix",
+      "command": "python -m foxrepro.bench.generate --method sampling_internvl3 --benchmark pope --split adversarial --model-id OpenGVLab/InternVL3-8B-hf --dtype fp16 --device-map auto --seed 43 --decoding sampling --system-prompt none --wrapper released --prompt-template-id pope_causalmm",
+      "est_s": 10065.0,
+      "run_file": "m-sampling_internvl3__b-pope__s-adversarial__seed-43__dt-fp16__v-sampling-4e2bd29c.jsonl",
+      "n_samples": 3000,
+      "resume_from": 0,
+      "measured": false
+    },
+    "table11_mmbench_circular:sampling:mmbench_circular:dev:s44": {
+      "id": "table11_mmbench_circular:sampling:mmbench_circular:dev:s44",
+      "target": "table11_mmbench_circular",
+      "note": "V20b follow-up: CircularEval, sampling, seed 44",
+      "command": "python -m foxrepro.bench.generate --method sampling --benchmark mmbench_circular --split dev --model-id llava-hf/llava-1.5-7b-hf --dtype fp16 --device-map auto --seed 44 --decoding sampling --system-prompt llava_v1 --wrapper released --prompt-template-id mmbench_circular_v0_letter",
+      "est_s": 12310.7,
+      "run_file": "m-sampling__b-mmbench_circular__s-dev__seed-44__dt-fp16__v-sampling-05f6b0da.jsonl",
+      "n_samples": 16864,
+      "resume_from": 0,
       "measured": false
     }
   },
@@ -23,9 +177,71 @@
     {
       "session": 1,
       "jobs": [
-        "table2_opera:opera:chair:val2014_500:greedy:from400"
+        "table11_mmbench_circular:fox:mmbench_circular:dev:s43"
       ],
-      "est_hours": 8.1
+      "est_hours": 6.89
+    },
+    {
+      "session": 2,
+      "jobs": [
+        "table11_mmbench_circular:vcd:mmbench_circular:dev:s43"
+      ],
+      "est_hours": 6.89
+    },
+    {
+      "session": 3,
+      "jobs": [
+        "table11_mmbench_circular:fox:mmbench_circular:dev:s44"
+      ],
+      "est_hours": 6.89
+    },
+    {
+      "session": 4,
+      "jobs": [
+        "table11_mmbench_circular:vcd:mmbench_circular:dev:s44"
+      ],
+      "est_hours": 6.89
+    },
+    {
+      "session": 5,
+      "jobs": [
+        "table10_internvl3_oneword:sampling_internvl3:pope:adversarial:ivl3:spnone:pope_causalmm:s44",
+        "table10_internvl3_oneword:fox_internvl3:pope:adversarial:ivl3:spnone:pope_causalmm"
+      ],
+      "est_hours": 8.39
+    },
+    {
+      "session": 6,
+      "jobs": [
+        "table15:fox:pope:adversarial:L3-15",
+        "table10_internvl3_oneword:fox_internvl3:pope:adversarial:ivl3:spnone:pope_causalmm:s43"
+      ],
+      "est_hours": 6.51
+    },
+    {
+      "session": 7,
+      "jobs": [
+        "table15:fox:pope:adversarial:L3-15:s43",
+        "table10_internvl3_oneword:fox_internvl3:pope:adversarial:ivl3:spnone:pope_causalmm:s44"
+      ],
+      "est_hours": 6.51
+    },
+    {
+      "session": 8,
+      "jobs": [
+        "table15:fox:pope:adversarial:L3-15:s44",
+        "table10_internvl3_oneword:sampling_internvl3:pope:adversarial:ivl3:spnone:pope_causalmm",
+        "table11_mmbench_circular:sampling:mmbench_circular:dev:s43"
+      ],
+      "est_hours": 7.13
+    },
+    {
+      "session": 9,
+      "jobs": [
+        "table10_internvl3_oneword:sampling_internvl3:pope:adversarial:ivl3:spnone:pope_causalmm:s43",
+        "table11_mmbench_circular:sampling:mmbench_circular:dev:s44"
+      ],
+      "est_hours": 6.22
     }
   ]
 }
