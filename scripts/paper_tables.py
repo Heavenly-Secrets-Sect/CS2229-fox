@@ -15,6 +15,7 @@ import argparse
 import html
 import json
 import os
+import re
 import statistics as st
 import sys
 from collections import defaultdict
@@ -285,7 +286,22 @@ def _group_head(groups: Sequence[Tuple[str, Sequence[str]]]) -> List[List[Tuple[
     return [r1, r2, r3]
 
 
+_PAD = "padding:6px 4px;"
+
+
+def _tighten(table: str) -> str:
+    """Narrow every cell's padding. The viewer's default (0.6em each side) made Table 1's
+    18 numeric columns wider than the slide: Shikra's Adv column was cut off."""
+    def fix(m: "re.Match[str]") -> str:
+        tag, attrs = m.group(1), m.group(2)
+        if 'style="' in attrs:
+            return f"<{tag}{attrs.replace('style=\"', 'style=\"' + _PAD, 1)}>"
+        return f'<{tag}{attrs} style="{_PAD}">'
+    return re.sub(r"<(td|th)((?:\s[^>]*)?)>", fix, table)
+
+
 def slide(id_: str, eyebrow: str, title: str, table: str, legend: str, aside: str) -> str:
+    table = _tighten(table)
     return f'''<section id="{id_}" class="light" data-transition="fade">
 <p class="eyebrow">{html.escape(eyebrow)}</p>
 <h2 style="font-size:52px;margin-bottom:28px">{html.escape(title)}</h2>
