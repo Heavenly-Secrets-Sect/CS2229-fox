@@ -4,9 +4,17 @@ Mục tiêu: truyền đạt nội dung của paper trong 10–20 phút (bài ch
 
 Tiêu chí: (1) mục mang một luận điểm của paper; (2) không lặp bằng chứng đã có ở slide khác; (3) là câu hỏi giám khảo dễ hỏi. Nguồn: ba góc nhìn tranh luận (luận điểm–bằng chứng, thời gian nói, giám khảo).
 
-## Thay đổi sau phản hồi (ngày 30/11)
+## Cấu trúc hiện tại (theo yêu cầu 30/11)
 
-Thêm phần 2 (Cơ sở lý thuyết, 6 slide: token và LVLM, logit–softmax–sinh token, attention và head, entropy và JSD, mediator và do-operator, độ chính xác số) để giới thiệu dần từng khái niệm trước phần phương pháp. Để giữ trong ~22 slide, ba slide chuyển xuống phụ lục: độ tin cậy vào system prompt (Hình 13), tổng quát hoá sang backbone mới (Table 10), chi phí suy luận (Table 6). Tiêu đề slide không còn nhắc số Figure/Table; số hình ghi ở dòng nguồn.
+1. Động lực nghiên cứu: ảo giác đối tượng, giả định attention intensity, phản chứng (Figure 1a), đường tắt ở system prompt (Figure 1b).
+2. Đóng góp (Figure 1c và ba đóng góp).
+3. Giới thiệu bài toán (preliminary): token và đầu vào, logit–softmax–sinh văn bản, attention và head, entropy và JSD, mediator và do-operator, mô hình nhân quả của giải mã, số học hữu hạn.
+4. Phương pháp (chi tiết nhất, theo ba câu hỏi nghiên cứu): RQ1 chẩn đoán (Insight I, trục thời gian, m_sys, H_vis, điểm S, kiểm chứng), RQ2 can thiệp (Eq. 5 và cơ sở nhân quả), RQ3 phối hợp (JSD cắt ngắn, hợp nhất có cổng), rồi tổng quan framework (Figure 4).
+5. Thiết lập thực nghiệm: mô hình và baseline, benchmark và độ đo, cách tính POPE và CHAIR.
+6. Kết quả: POPE, CHAIR (paper và Ours), MME và GPT-4V, ablation, backbone mới và chi phí, phân tích kết quả của nhóm so với tác giả.
+7. Kết luận và giới hạn.
+
+Phụ lục (không có trong mục lục): Figure 12, 13, 7, 19, 9, 10, Table 12, các hình và bảng của InstructBLIP và Shikra, Table 7, 11, 15.
 
 ## Bài chính (bảng dưới là phiên bản trước phần lý thuyết)
 | Slide | Vì sao ở bài chính |
