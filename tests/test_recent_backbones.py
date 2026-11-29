@@ -505,7 +505,8 @@ class TestPlan(unittest.TestCase):
         from foxrepro.bench import plan as P
         self.P = P
         self.jobs = [j for j in P.PLAN if j.target.startswith("table10_")
-                     and not j.target.endswith("_oneword")]
+                     and not j.target.endswith("_oneword")
+                     and j.target != "table10_contrastive"]
 
     def test_the_jobs_are_exactly_table10(self) -> None:
         P = self.P
@@ -537,9 +538,9 @@ class TestPlan(unittest.TestCase):
         # question; this labelled variant adds the one-word suffix and nothing
         # else, and is a separate target so the Table 10 rows are untouched.
         js = [j for j in self.P.PLAN if j.target == "table10_qwen3vl_oneword"]
-        self.assertEqual(len(js), 6)
+        self.assertEqual(len(js), 12)
         self.assertEqual({j.method for j in js},
-                         {"sampling_qwen3vl", "fox_qwen3vl"})
+                         {"sampling_qwen3vl", "fox_qwen3vl", "vcd_qwen3vl", "sid_qwen3vl"})
         self.assertEqual({j.seed for j in js}, {42, 43, 44})
         for j in js:
             self.assertEqual(j.prompt_template_id, "pope_causalmm")
@@ -557,6 +558,18 @@ class TestPlan(unittest.TestCase):
             self.assertEqual(j.prompt_template_id, "pope_causalmm")
             self.assertEqual(j.system_prompt_id, "none")   # InternVL3 refuses any other
             self.assertEqual(j.model_id, self.P.INTERNVL3_MODEL_ID)
+
+    def test_the_contrastive_rows_are_vcd_and_sid_on_both_backbones(self) -> None:
+        js = [j for j in self.P.PLAN if j.target == "table10_contrastive"]
+        self.assertEqual(len(js), 2 * 2 * 2 * 3)    # backbone x method x bench x seed
+        self.assertEqual({j.method for j in js},
+                         {f"{m}_{t}" for m in ("vcd", "sid") for t in ("qwen3vl", "internvl3")})
+        self.assertEqual({(j.benchmark, j.split) for j in js},
+                         {("pope", "adversarial"), ("chair", "val2014_500")})
+        for j in js:
+            self.assertEqual(j.system_prompt_id, "none")
+            self.assertIn(j.model_id, (self.P.QWEN3VL_MODEL_ID, self.P.INTERNVL3_MODEL_ID))
+            self.assertIsNone(j.prompt_template_id)        # the bare question, like their neighbours
 
     def test_ids_are_unique_and_no_existing_job_changed(self) -> None:
         ids = [j.job_id() for j in self.P.PLAN]

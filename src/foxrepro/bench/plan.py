@@ -318,6 +318,14 @@ RECENT_BACKBONE_METHOD_COST_FACTOR: Dict[Tuple[str, str], float] = {
     ("fox_internvl3", "pope"): 6.1,
     ("sampling_internvl3", "chair"): 3.7,
     ("fox_internvl3", "chair"): 3.2,
+    # VCD and SID on the same backbones (DEVIATIONS 3.27). Never run: priced as
+    # their Fox dual-branch twin, which is the same two-row decode, so a guess
+    # again, and InternVL3 SID (an extra [2,1,Q,K] mask per layer on 3.3k-token
+    # prompts) is the arm most likely to cost more than this.
+    ("vcd_qwen3vl", "pope"): 0.73, ("sid_qwen3vl", "pope"): 0.73,
+    ("vcd_qwen3vl", "chair"): 3.19, ("sid_qwen3vl", "chair"): 3.19,
+    ("vcd_internvl3", "pope"): 6.1, ("sid_internvl3", "pope"): 6.1,
+    ("vcd_internvl3", "chair"): 3.2, ("sid_internvl3", "chair"): 3.2,
 }
 
 #: ESTIMATES, NOT MEASUREMENTS. Multipliers on LLaVA's per-sample cost for the
@@ -1878,6 +1886,30 @@ def _build_plan() -> List[Job]:
                         intervention_layers="3-15",
                         note="Table 15: the paper's automatic window for LLaVA-1.5"))
 
+    # r45: the VCD and SID rows of Table 10, on the ports of DEVIATIONS 3.27.
+    # POPE-Adversarial and CHAIR, seeds 42-44, bare question (the rows of the
+    # Sampling and Fox arms they sit beside); Qwen3-VL also with the one-word
+    # suffix, where Sampling and Fox already have rows (V22) and POPE is cheap.
+    # InternVL3 with the suffix waits on that backbone's Sampling/Fox result.
+    for tag, model_id in (("qwen3vl", QWEN3VL_MODEL_ID), ("internvl3", INTERNVL3_MODEL_ID)):
+        for seed in SEEDS_BREADTH:
+            for m in ("vcd", "sid"):
+                jobs.append(Job(
+                    "table10_contrastive", f"{m}_{tag}", "pope", "adversarial",
+                    seed=seed, model_id=model_id, system_prompt_id="none",
+                    note=f"Table 10 {tag} {m.upper()} POPE-Adversarial"))
+                jobs.append(Job(
+                    "table10_contrastive", f"{m}_{tag}", "chair", "val2014_500",
+                    seed=seed, model_id=model_id, system_prompt_id="none",
+                    note=f"Table 10 {tag} {m.upper()} CHAIR"))
+    for seed in SEEDS_BREADTH:
+        for m in ("vcd", "sid"):
+            jobs.append(Job(
+                "table10_qwen3vl_oneword", f"{m}_qwen3vl", "pope", "adversarial",
+                seed=seed, model_id=QWEN3VL_MODEL_ID, system_prompt_id="none",
+                prompt_template_id="pope_causalmm",
+                note="Table 10 Qwen3-VL POPE-Adversarial, one-word suffix"))
+
     # ---- Figures 16 and 17: k, tau_JS, beta on InstructBLIP and Shikra ----- #
     # "Parameter sensitivity ... on captioning performance (CHAIR_S, CHAIR_I
     # and F1), evaluated on 500 COCO samples." The paper's grids are not
@@ -2183,10 +2215,12 @@ def pair_key(job: Job) -> Tuple:
            job.mode, job.logit_dtype, job.system_prompt_id, job.wrapper_id,
            job.prompt_template_id, job.gamma, job.k, job.tau_js, job.alpha,
            job.limit)
-    if job.target == "table11_mmbench_circular":
+    if job.target in ("table11_mmbench_circular", "table10_contrastive"):
         # Sampling, Fox and VCD at four rotations apiece total ~15 GPU-h, more
         # than a 12-hour Kaggle session holds, and a group is placed whole. The
         # arms are paired by seed and image anyway, so they may land apart.
+        # The same for the VCD and SID rows of Table 10: two InternVL3 arms of
+        # 5.6 h (POPE) or CHAIR's pair came to 11-19 h as one group.
         return key + (job.method,)
     return key
 

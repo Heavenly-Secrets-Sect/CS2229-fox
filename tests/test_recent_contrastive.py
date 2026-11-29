@@ -423,10 +423,12 @@ class TestNamesAndPlan(unittest.TestCase):
                 self.assertIn(n, P.DUAL_BRANCH)
                 self.assertIn(n, P.RECENT_BACKBONE_METHODS)
                 self.assertNotIn(n, P.FOX_METHODS)   # no --mode: no head edit
-        self.assertEqual(set(self.NAMES) & {j.method for j in P.PLAN}, set(),
-                         "jobs are added and frozen by hand, not here")
+        # Jobs exist since r45 (the VCD and SID rows of Table 10), and only under these targets.
+        used = {(j.method, j.target) for j in P.PLAN if j.method in self.NAMES}
+        self.assertTrue(used)
+        self.assertEqual({t for _, t in used}, {"table10_contrastive", "table10_qwen3vl_oneword"})
 
-    def test_cost_is_the_recent_backbone_guess_on_a_dual_branch_job(self) -> None:
+    def test_cost_is_the_dual_branch_twins_factor_on_a_dual_branch_job(self) -> None:
         from foxrepro.bench import plan as P
         for n, mid in (("vcd_qwen3vl", P.QWEN3VL_MODEL_ID),
                        ("sid_internvl3", P.INTERNVL3_MODEL_ID)):
@@ -434,9 +436,12 @@ class TestNamesAndPlan(unittest.TestCase):
                       system_prompt_id="none")
             self.assertEqual(j.branches, "dual")
             llava = P.Job("t", "vcd", "pope", "adversarial")
+            # No measurement of these arms exists: they are priced as Fox's two-row twin.
             self.assertAlmostEqual(
                 j.est_seconds(),
-                llava.est_seconds() * P.RECENT_BACKBONE_COST_FACTOR["pope"])
+                llava.est_seconds() * P.RECENT_BACKBONE_METHOD_COST_FACTOR[(n, "pope")])
+            fox_twin = P.RECENT_BACKBONE_METHOD_COST_FACTOR[(n.replace(n.split("_")[0], "fox"), "pope")]
+            self.assertEqual(P.RECENT_BACKBONE_METHOD_COST_FACTOR[(n, "pope")], fox_twin)
             self.assertNotIn("--mode ", j.command())
 
     def test_run_files_differ_by_method_and_backbone(self) -> None:
