@@ -21,7 +21,9 @@ OUT = REPO / "papers" / "formulas"
 DPI = 400
 
 PREAMBLE = r"""\documentclass[border=4pt,varwidth=true]{standalone}
-\usepackage{amsmath,amssymb,bm}
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath}   % Times, as in the ICML paper
+\usepackage{bm}
 \usepackage{xcolor}
 \definecolor{navy}{HTML}{14224A}
 \definecolor{accent}{HTML}{2552B0}

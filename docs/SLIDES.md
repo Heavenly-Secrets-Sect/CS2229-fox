@@ -1,0 +1,41 @@
+# Bài trình bày CS2229 (Fox): cái gì ở bài chính, cái gì ở phụ lục, vì sao
+
+Mục tiêu: truyền đạt nội dung của paper trong 10–20 phút (bài chính 16 slide nội dung, khoảng 16 phút). Số của nhóm chỉ là cột Ours cạnh số của paper. Dựng bằng `slides/build_cs2229_deck.py`; hình cắt bằng `scripts/extract_paper_figures.py` và `slides/crop_panels.py`; biểu đồ vẽ lại bằng `slides/draw_charts.py` (matplotlib, seaborn, font serif); công thức bằng `slides/render_formulas.py` (LaTeX, font Times như paper). Kết quả nằm trong `papers/` (bị git bỏ qua vì chứa hình của paper).
+
+Tiêu chí: (1) mục mang một luận điểm của paper; (2) không lặp bằng chứng đã có ở slide khác; (3) là câu hỏi giám khảo dễ hỏi. Nguồn: ba góc nhìn tranh luận (luận điểm–bằng chứng, thời gian nói, giám khảo).
+
+## Bài chính
+| Slide | Vì sao ở bài chính |
+|---|---|
+| 1.1 Ảo giác và giả định cường độ chú ý | Đặt bài toán và giả định mà paper bác bỏ |
+| 1.2 Hình 1a, 1b | Bằng chứng cốt lõi: cường độ chú ý không phân biệt ảo giác, đường tắt ở system prompt |
+| 2.1 Hình 2 | Mô hình nhân quả: nền của cả phương pháp |
+| 2.2 Hình 4 | Bản đồ ba bước, dùng để định vị các slide sau |
+| 2.3 Eq. 2–4 | Cách chọn head rủi ro (RQ1) |
+| 2.4 Hình 3 | Bằng chứng duy nhất cho thấy điểm S chẩn đoán được; không có nó, bước chẩn đoán chỉ là khẳng định |
+| 2.5 Hình 13 | Bằng chứng định lượng cho đường tắt vào system prompt (Hình 1b chỉ là một ví dụ) |
+| 2.6 Eq. 5 | Can thiệp (RQ2); giám khảo hỏi nhiều nhất “vì sao trừ hằng số lại đổi softmax”, nên có dòng về số học hữu hạn |
+| 2.7 Eq. 6–7 | Hợp nhất bằng cổng JSD (RQ3) |
+| 3.1 Thiết lập, độ đo | Cần để đọc các bảng |
+| 3.2 Table 1, 3.3 Table 2 | Kết quả chính (POPE, CHAIR) |
+| 3.4 Hình 8, Table 14 | Chọn head đúng hơn ngẫu nhiên; cổng hợp nhất cần thiết |
+| 3.5 Hình 6, 11 | Giữ độ chi tiết và ví dụ định tính: nửa còn lại của luận điểm kết quả |
+| 3.6 Table 10, 6 | Tổng quát hoá sang backbone mới và chi phí suy luận |
+| 4 Kết luận và giới hạn | Giới hạn do chính paper nêu |
+
+## Phụ lục
+| Mục | Vì sao ở phụ lục |
+|---|---|
+| Hình 12 | Hỗ trợ cho Hình 1a (cùng luận điểm, hai cửa sổ khác) |
+| Hình 1c | Sơ đồ khái niệm, Hình 4 đã nói cùng ý |
+| Đóng góp và ba RQ | Lặp lại ở kết luận; người nghe chưa đánh giá được trước khi thấy phương pháp |
+| Đầu vào, đầu ra, attention | Kiến thức nền, đã có ý chính ở 1.1 và Hình 2 |
+| Hình 2a, 2b tách riêng | Hình 2 đủ trong một slide |
+| Insight I (trục thời gian, không gian) | Nội dung đã nằm ở Eq. 2–4 |
+| Hình 15 (vẽ lại bằng seaborn) | Minh hoạ cho Eq. 5, không phải một luận điểm riêng; hình gốc quá nhỏ để đọc |
+| Hình 19 | Minh hoạ định tính cho cổng JSD; luận điểm đã có ở Table 14 |
+| Hình 5 (MME), 7 (vùng layer), 9 (độ nhạy), 10 | Hỗ trợ thứ cấp, chi tiết siêu tham số |
+| Table 7, 11, 12, 15 | Chi tiết siêu tham số hoặc benchmark phụ |
+| Hình 14, 16–18, 20–22; Table 1, 2 của InstructBLIP, Shikra | Lặp cấu trúc đã có ở LLaVA-1.5 |
+
+Giới hạn đã biết: số slide chính vẫn hơi sát 20 phút nếu giải thích kỹ Eq. 5 và Eq. 6–7. Nếu thiếu giờ, cắt trước: Hình 13, Hình 6.
