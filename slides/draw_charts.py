@@ -174,9 +174,75 @@ def causal_graphs() -> Path:
     return _save(fig, "theory_causal.png")
 
 
+def hallucination_sets() -> Path:
+    """Object hallucination as sets: what is in the image versus what the model mentions (illustrative example)."""
+    from matplotlib.patches import FancyBboxPatch
+    _theme()
+    RED = "#B3261E"
+    fig, ax = plt.subplots(figsize=(10.5, 4.6), dpi=250)
+    ax.set_xlim(0, 21)
+    ax.set_ylim(0, 9.2)
+    ax.axis("off")
+    ax.add_patch(FancyBboxPatch((0.4, 1.2), 7.6, 6.3, boxstyle="round,pad=0.1", fc="#E4EBF8", ec=NAVY, lw=1.8))
+    ax.text(4.2, 6.9, "Trong ảnh (sự thật)", ha="center", fontsize=17, fontweight="bold")
+    for i, t in enumerate(["person", "surfboard"]):
+        ax.add_patch(FancyBboxPatch((1.6, 4.9 - i * 1.5), 5.2, 1.0, boxstyle="round,pad=0.05", fc="white", ec=BLUE, lw=1.6))
+        ax.text(4.2, 5.4 - i * 1.5, t, ha="center", va="center", fontsize=16)
+    ax.annotate("", xy=(12.4, 4.3), xytext=(8.4, 4.3), arrowprops=dict(arrowstyle="->", lw=2.4, color=NAVY))
+    ax.text(10.4, 4.85, "LVLM mô tả", ha="center", fontsize=14)
+    ax.add_patch(FancyBboxPatch((12.6, 1.2), 8.0, 6.3, boxstyle="round,pad=0.1", fc="#FDF1E3", ec=NAVY, lw=1.8))
+    ax.text(16.6, 6.9, "Mô hình nêu ra", ha="center", fontsize=17, fontweight="bold")
+    for i, (t, bad) in enumerate([("person", False), ("surfboard", False), ("boat", True)]):
+        ax.add_patch(FancyBboxPatch((13.8, 5.0 - i * 1.4), 5.6, 0.95, boxstyle="round,pad=0.05", fc=("#F9D6D2" if bad else "white"), ec=(RED if bad else BLUE), lw=(2.4 if bad else 1.6)))
+        ax.text(16.6, 5.47 - i * 1.4, t + ("   không có trong ảnh" if bad else ""), ha="center", va="center", fontsize=(14 if bad else 16), color=(RED if bad else NAVY))
+    ax.text(10.5, 0.35, "Ảo giác đối tượng: nêu ra vật thể không thuộc tập vật thể trong ảnh (ví dụ minh hoạ)", ha="center", fontsize=14, color=NAVY)
+    return _save(fig, "theory_hallucination.png")
+
+
+def assumption_flow() -> Path:
+    """The attention-intensity assumption and the two fixes it motivates."""
+    from matplotlib.patches import FancyBboxPatch
+    _theme()
+    fig, ax = plt.subplots(figsize=(10.5, 3.7), dpi=250)
+    ax.set_xlim(0, 21)
+    ax.set_ylim(0, 7.4)
+    ax.axis("off")
+
+    def box(x, y, w, h, text, fc, ec=NAVY, fs=15):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.08", fc=fc, ec=ec, lw=1.8))
+        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=fs)
+
+    box(0.3, 2.7, 5.6, 2.0, "Giả định:\nchú ý ảnh quá ít\n→ ảo giác", "#FDF1E3")
+    box(8.4, 4.9, 5.6, 1.9, "Tăng chú ý thị giác\n(PAI)", "#E4EBF8")
+    box(8.4, 0.6, 5.6, 1.9, "Triệt prior ngôn ngữ\n(VCD, ICD)", "#E4EBF8")
+    box(16.0, 2.7, 4.8, 2.0, "Paper hỏi:\ngiả định có\nđúng không?", "#F9D6D2", ec="#B3261E")
+    for (x0, y0, x1, y1) in ((5.9, 3.9, 8.3, 5.6), (5.9, 3.5, 8.3, 1.8), (14.1, 5.6, 16.0, 4.2), (14.1, 1.8, 16.0, 3.2)):
+        ax.annotate("", xy=(x1, y1), xytext=(x0, y0), arrowprops=dict(arrowstyle="->", lw=2.2, color=NAVY))
+    return _save(fig, "theory_assumption.png")
+
+
+def fp16_spacing() -> Path:
+    """Spacing between neighbouring fp16 numbers grows with magnitude; at 10^4 it is 8."""
+    import numpy as np
+    _theme()
+    x = np.logspace(0, 4.7, 400)
+    step = 2.0 ** (np.floor(np.log2(x)) - 10)
+    fig, ax = plt.subplots(figsize=(8.2, 4.4), dpi=250)
+    ax.plot(x, step, color=BLUE, lw=2.4)
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.scatter([1e4], [8], color="#B3261E", zorder=5, s=70)
+    ax.annotate(r"ở mức $10^4$: bước = 8", xy=(1e4, 8), xytext=(30, 0.4), fontsize=15, arrowprops=dict(arrowstyle="->", color="#B3261E"), color="#B3261E")
+    ax.set_xlabel("độ lớn của số (fp16)")
+    ax.set_ylabel("khoảng cách tới số liền kề")
+    ax.set_title("Số càng lớn, fp16 càng thô", fontsize=16)
+    sns.despine()
+    return _save(fig, "theory_fp16.png")
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
-    for fn in (fig15, tokens, softmax_bars, attention_row, entropy_panels, causal_graphs):
+    for fn in (fig15, tokens, softmax_bars, attention_row, entropy_panels, causal_graphs, hallucination_sets, assumption_flow, fp16_spacing):
         print("wrote", fn().relative_to(REPO))
     return 0
 

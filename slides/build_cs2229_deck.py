@@ -379,24 +379,23 @@ def formula_stack(s, items, x=0.89, y=1.85, w=7.5, gap=0.1):
 # =========================== 1. ĐỘNG LỰC NGHIÊN CỨU =====================================================
 s = new_slide(EB1, "1.1 Ảo giác đối tượng trong LVLM",
               "LVLM suy luận đa phương thức rất tốt nhưng hay nêu vật thể không có trong ảnh. Hình bên phải: ví dụ POPE, baseline trả lời Yes cho vật thể không tồn tại.")
-formula(s, "f_hallu", 0.89, 1.85, 7.0, scale=1.1, align="center")
-text_card(s, 0.89, 2.8, 7.0, 4.1, [
-    "Ảo giác đối tượng (object hallucination): LVLM mô tả hoặc trả lời nêu vật thể không có trong ảnh",
-    "Hậu quả nặng ở lĩnh vực an toàn cao (ảnh y khoa, AI hiện thân): chỉ một token sai cũng có thể gây thất bại suy luận nghiêm trọng",
-    "Ví dụ (hình bên): với câu hỏi “Có X trong ảnh không?”, baseline trả lời Yes dù vật thể không có"], size=17)
+add_pic(s, panel("theory_hallucination"), 0.89, 1.8, 7.0, 3.0, "Ảo giác đối tượng: vật thể được nêu ra nhưng không có trong ảnh")
+text_card(s, 0.89, 4.9, 7.0, 2.0, [
+    "Ảo giác đối tượng (object hallucination): LVLM nêu vật thể không có trong ảnh",
+    "Nặng ở lĩnh vực an toàn cao (ảnh y khoa, AI hiện thân): một token sai cũng có thể gây thất bại",
+    "Hình bên: với câu hỏi “Có X trong ảnh không?”, baseline trả lời Yes dù không có"], size=16)
 add_pic(s, figpath(11), 8.15, 1.85, 4.3, 4.65, "Ví dụ POPE: baseline trả lời Yes cho vật thể không tồn tại, Fox trả lời No")
 caption(s, 8.15, 6.5, 4.3, "Nguồn: paper, Figure 11 (đỏ: ảo giác)", size=13)
 
 s = new_slide(EB1, "1.2 Giả định của các nghiên cứu gần đây",
               "Hai hướng giảm ảo giác. Hầu hết cùng chung một tiền đề, attention intensity assumption, nên cách sửa là tăng chú ý vào ảnh hoặc triệt prior ngôn ngữ.")
-text_card(s, 0.89, 1.9, 5.6, 4.9, [
+add_pic(s, panel("theory_assumption"), 0.89, 1.8, 11.56, 2.9, "Giả định cường độ chú ý và hai cách sửa phổ biến")
+text_card(s, 0.89, 4.85, 5.6, 2.05, [
     "Alignment lúc training: hiệu quả nhưng tốn chi phí huấn luyện lại",
-    "Can thiệp lúc inference: không huấn luyện lại, dùng được với nhiều mô hình, nên được ưa chuộng",
-    "Ví dụ: contrastive decoding (VCD, ICD) phạt language prior; reweighting (PAI) khuếch đại tín hiệu thị giác; OPERA phạt sự tin cậy quá mức"], size=17, title="Hai hướng giảm ảo giác")
-text_card(s, 6.75, 1.9, 5.7, 4.9, [
-    "Tiền đề chung (attention intensity assumption): ảo giác chủ yếu do thiếu hụt định lượng của chú ý thị giác",
-    "Hệ quả: sửa bằng cách khuếch đại cơ học tín hiệu thị giác (PAI) hoặc triệt tiêu prior ngôn ngữ (VCD)",
-    "Câu hỏi của paper: trực giác này có đúng không?"], size=17, title="Giả định mà paper nghi vấn")
+    "Can thiệp lúc inference: không huấn luyện lại, dùng với nhiều mô hình"], size=16, title="Hai hướng giảm ảo giác")
+text_card(s, 6.75, 4.85, 5.7, 2.05, [
+    "Tiền đề chung (attention intensity assumption): ảo giác do thiếu chú ý thị giác",
+    "Sửa bằng cách tăng chú ý ảnh (PAI) hoặc triệt prior ngôn ngữ (VCD, ICD, OPERA)"], size=16, title="Giả định mà paper nghi vấn")
 
 fig_slide(EB1, "1.3 Phản chứng: cường độ chú ý", panel("fig_01a"), "m_V,tail của mẫu đúng và mẫu ảo giác",
           "Nguồn: paper, Figure 1(a)", ["m_V,tail: tổng trọng số attention dành cho các token ảnh (chú ý thị giác toàn cục)",
@@ -490,7 +489,8 @@ text_card(s, 0.89, 4.7, 11.56, 2.2, [
 
 s = new_slide(EB3, "3.7 Số học hữu hạn và bão hoà logit",
               "Máy tính lưu số với độ chính xác hữu hạn. Toán học: softmax không đổi khi trừ cùng một hằng số. Số học hữu hạn thì khác: Fox dựa vào đó để bão hoà logit (theo paper).")
-formula_stack(s, [("f_shift", "Toán học (số chính xác)", 1.1), ("f_cast", "Số học hữu hạn (fp16)", 1.1)], w=7.5, gap=0.3)
+add_pic(s, panel("theory_fp16"), 0.89, 1.8, 7.5, 3.5, "Khoảng cách giữa hai số fp16 liền kề theo độ lớn")
+formula_stack(s, [("f_shift", "Toán học (số chính xác)", 1.0), ("f_cast", "Số học hữu hạn (fp16)", 1.0)], w=7.5, y=5.35, gap=0.05)
 text_card(s, 8.65, 1.85, 3.8, 5.0, [
     "Máy tính lưu số thực với độ chính xác hữu hạn (fp16: khoảng ba chữ số có nghĩa)",
     "Số càng lớn thì hai số biểu diễn được liền kề càng cách xa (ở mức 10⁴ là 8)",
