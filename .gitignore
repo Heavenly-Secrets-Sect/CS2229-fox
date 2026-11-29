@@ -50,3 +50,6 @@ scan_counts.json
 
 # agent worktrees
 .claude/worktrees/
+
+# the paper under reproduction: a local copy to read, never committed (CLAUDE.md)
+papers/
