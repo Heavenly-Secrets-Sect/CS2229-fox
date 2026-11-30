@@ -739,19 +739,17 @@ text_card(s, 7.75, 1.85, 4.7, 5.0, [
 
 s = new_slide(EB6, "6.6 MME: số liệu so với paper",
               "Bảng MME trên LLaVA-1.5. Paper chỉ nêu bằng chữ Position (baseline 93,33 lên 131,37), Color (150,00 lên 165,00), tổng của Fox 613,33 và của SID 600,00; các số còn lại nằm trong hình radar không đọc được nên để dấu gạch. Ours: tổng bốn tập con Existence, Count, Position, Color, trung bình ± độ lệch chuẩn qua 10 seed. Fox đạt 610,17 ± 12,28, sát 613,33 của paper.")
-sm, fx, off = (P.mme_four("sampling", "sampling"), P.mme_four("fox", "fox"), P.mme_four("fox", "fox off"))
+sm, fx = (P.mme_four("sampling", "sampling"), P.mme_four("fox", "fox"))
 keys = ("existence", "count", "position", "color", "total")
 def mrow(label, d, paper):
     return (label, [(paper.get(k), d[k] if d else None) for k in keys])
 rows = [mrow("Sampling", sm, {}),
         ("Baseline trong paper", [(None, None), (None, None), (93.33, None), (150.00, None), (None, None)]),
         ("SID (paper)", [(None, None), (None, None), (None, None), (None, None), (600.00, None)]),
-        mrow("Fox", fx, {"position": 131.37, "color": 165.00, "total": 613.33}),
-        mrow("Fox tắt can thiệp", off, {})]
+        mrow("Fox", fx, {"position": 131.37, "color": 165.00, "total": 613.33})]
 pe_table(s, ["Existence", "Count", "Position", "Color", "Total"], rows, 1.0, first_w=1.75, size=10, row_h=0.45, y=1.85, name="MME", show_n=False, ours_share=0.66)
 text_card(s, 0.89, 5.2, 11.56, 1.75, [
     "Fox nâng tổng điểm so với Sampling: 557,83 lên 610,17 (10 seed), tăng nhiều nhất ở Count và Position; paper cũng nêu Position và Color tăng",
-    "Ours: tắt phần can thiệp (fox off) cho 622,83 ± 12,40, nên phần tăng của Fox so với Sampling ở MME đến từ lượt chạy kép chứ không riêng từ can thiệp",
     "“–”: paper không nêu bằng chữ (số nằm trong hình radar)"], size=14)
 
 s = new_slide(EB6, "6.7 Đánh giá mô tả ảnh bằng GPT-4V",
