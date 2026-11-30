@@ -35,7 +35,7 @@ def fig15() -> Path:
                       "Độ tin cậy (%)": [84.05, 4.73, 7.39, 40.45]})
     sns.set_theme(style="whitegrid", font="serif", rc=dict(plt.rcParams))
     plt.rcParams["font.serif"] = ["Times New Roman", "STIXGeneral", "DejaVu Serif"]
-    fig, ax = plt.subplots(figsize=(7.2, 4.6), dpi=250)
+    fig, ax = plt.subplots(figsize=(5.62, 3.59), dpi=250)
     sns.barplot(d, x="Trạng thái", y="Độ tin cậy (%)", hue="Nguồn", palette=[BLUE, ORANGE], ax=ax)
     for c in ax.containers:
         ax.bar_label(c, labels=[f"{v.get_height():.2f}%".replace(".", ",") for v in c], padding=3, color=NAVY)
@@ -71,7 +71,7 @@ def tokens() -> Path:
     """The input X as a strip of tokens: system prompt, image tokens, text tokens, then the generated token."""
     from matplotlib.patches import FancyBboxPatch
     _theme()
-    fig, ax = plt.subplots(figsize=(10.5, 2.9), dpi=250)
+    fig, ax = plt.subplots(figsize=(8.19, 2.26), dpi=250)
     ax.set_xlim(0, 21)
     ax.set_ylim(0, 3.2)
     ax.axis("off")
@@ -101,7 +101,7 @@ def softmax_bars() -> Path:
     words = ["car", "bus", "truck"]
     z = np.array([2.0, 1.0, 0.1])
     p = np.exp(z) / np.exp(z).sum()
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.9), dpi=250)
+    fig, axes = plt.subplots(1, 2, figsize=(8.19, 3.04), dpi=250)
     for ax, vals, title, col, fmt in ((axes[0], z, "Logit (điểm thô)", BLUE, "{:.1f}"), (axes[1], p, "Xác suất sau softmax", ORANGE, "{:.2f}")):
         sns.barplot(x=words, y=vals, color=col, ax=ax)
         for c in ax.containers:
@@ -119,7 +119,7 @@ def attention_row() -> Path:
     labels = ["sys", "txt", "v1", "v2", "v3", "v4"]
     groups = ["sys", "txt", "vis", "vis", "vis", "vis"]
     vals = [0.50, 0.10, 0.20, 0.10, 0.05, 0.05]
-    fig, ax = plt.subplots(figsize=(8.2, 4.2), dpi=250)
+    fig, ax = plt.subplots(figsize=(6.40, 3.28), dpi=250)
     bars = ax.bar(labels, vals, color=[GROUP[g] for g in groups], edgecolor=NAVY)
     ax.bar_label(bars, labels=[f"{v:.2f}".replace(".", ",") for v in vals], padding=3)
     ax.set_ylim(0, 0.65)
@@ -136,7 +136,7 @@ def entropy_panels() -> Path:
     import numpy as np
     _theme()
     cases = (("Tập trung", [0.7, 0.1, 0.1, 0.1]), ("Dàn đều", [0.25, 0.25, 0.25, 0.25]))
-    fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.6), dpi=250, sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(6.71, 2.81), dpi=250, sharey=True)
     for ax, (name, p) in zip(axes, cases):
         p = np.array(p)
         h = -(p * np.log(p)).sum()
@@ -153,7 +153,7 @@ def causal_graphs() -> Path:
     """See versus do: X -> M -> Y, and the same graph after do(M) removes the arrow into M."""
     from matplotlib.patches import Circle
     _theme()
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.6), dpi=250)
+    fig, axes = plt.subplots(1, 2, figsize=(8.19, 2.81), dpi=250)
     for ax, title, intervene in ((axes[0], "Quan sát", False), (axes[1], "Can thiệp do(M)", True)):
         ax.set_xlim(0, 10)
         ax.set_ylim(0, 4)
@@ -179,7 +179,7 @@ def hallucination_sets() -> Path:
     from matplotlib.patches import FancyBboxPatch
     _theme()
     RED = "#B3261E"
-    fig, ax = plt.subplots(figsize=(10.5, 4.6), dpi=250)
+    fig, ax = plt.subplots(figsize=(8.19, 3.59), dpi=250)
     ax.set_xlim(0, 21)
     ax.set_ylim(0, 9.2)
     ax.axis("off")
@@ -203,7 +203,7 @@ def assumption_flow() -> Path:
     """The attention-intensity assumption and the two fixes it motivates."""
     from matplotlib.patches import FancyBboxPatch
     _theme()
-    fig, ax = plt.subplots(figsize=(10.5, 3.7), dpi=250)
+    fig, ax = plt.subplots(figsize=(8.19, 2.89), dpi=250)
     ax.set_xlim(0, 21)
     ax.set_ylim(0, 7.4)
     ax.axis("off")
@@ -227,7 +227,7 @@ def fp16_spacing() -> Path:
     _theme()
     x = np.logspace(0, 4.7, 400)
     step = 2.0 ** (np.floor(np.log2(x)) - 10)
-    fig, ax = plt.subplots(figsize=(8.2, 4.4), dpi=250)
+    fig, ax = plt.subplots(figsize=(6.40, 3.43), dpi=250)
     ax.plot(x, step, color=BLUE, lw=2.4)
     ax.set_xscale("log")
     ax.set_yscale("log")
