@@ -25,33 +25,38 @@ plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "
 
 
 def fig15() -> Path:
-    """Paper Figure 15(a), Layer 2 Head 23: reliance (%) of one risky head before and after the intervention.
+    """Paper Figure 15(a), Layer 2 Head 23, one risky head before and after the intervention.
 
-    Values printed in the paper's panel: system reliance 84.05% -> 7.39%, text reliance 4.73% -> 40.45%,
-    visual-attention entropy H = 4.36 -> 2.76.
+    Printed in the paper's panel: system reliance 84.05% -> 7.39%, text reliance 4.73% -> 40.45%,
+    visual-attention entropy H = 4.36 -> 2.76. The paper uses text reliance only to illustrate the redistribution.
     """
     d = pd.DataFrame({"Trạng thái": ["Baseline", "Baseline", "Can thiệp", "Can thiệp"],
-                      "Nguồn": ["System prompt", "Văn bản", "System prompt", "Văn bản"],
-                      "Độ tin cậy (%)": [84.05, 4.73, 7.39, 40.45]})
+                      "Nguồn": ["System prompt", "Văn bản (câu hỏi, ngữ cảnh)", "System prompt", "Văn bản (câu hỏi, ngữ cảnh)"],
+                      "Khối lượng chú ý (%)": [84.05, 4.73, 7.39, 40.45]})
     sns.set_theme(style="whitegrid", font="serif", rc=dict(plt.rcParams))
     plt.rcParams["font.serif"] = ["Times New Roman", "STIXGeneral", "DejaVu Serif"]
-    fig, ax = plt.subplots(figsize=(5.62, 3.59), dpi=250)
-    sns.barplot(d, x="Trạng thái", y="Độ tin cậy (%)", hue="Nguồn", palette=[BLUE, ORANGE], ax=ax)
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(8.0, 3.9), dpi=250, gridspec_kw={"width_ratios": [1.7, 1]})
+    sns.barplot(d, x="Trạng thái", y="Khối lượng chú ý (%)", hue="Nguồn", palette=[BLUE, ORANGE], ax=ax)
     for c in ax.containers:
-        ax.bar_label(c, labels=[f"{v.get_height():.2f}%".replace(".", ",") for v in c], padding=3, color=NAVY)
-    ax.set_ylim(0, 100)
+        ax.bar_label(c, labels=[f"{v.get_height():.2f}%".replace(".", ",") for v in c], padding=3, color=NAVY, fontsize=12)
+    ax.set_ylim(0, 105)
     ax.set_xlabel("")
-    ax.set_title("Layer 2, Head 23: entropy chú ý thị giác H = 4,36 → 2,76", fontsize=14)
-    ax.legend(frameon=False, loc="upper right")
+    ax.set_title("Chú ý rơi vào đâu", fontsize=15)
+    ax.legend(frameon=False, loc="upper right", fontsize=11)
+    ent = pd.DataFrame({"Trạng thái": ["Baseline", "Can thiệp"], "Entropy": [4.36, 2.76]})
+    sns.barplot(ent, x="Trạng thái", y="Entropy", color="#3A8F5B", ax=ax2)
+    for c in ax2.containers:
+        ax2.bar_label(c, labels=[f"{v.get_height():.2f}".replace(".", ",") for v in c], padding=3, color=NAVY, fontsize=12)
+    ax2.set_ylim(0, 5.2)
+    ax2.set_xlabel("")
+    ax2.set_ylabel("")
+    ax2.set_title("Entropy chú ý lên ảnh", fontsize=15)
     sns.despine()
     fig.tight_layout()
     path = OUT / "fig_15_redraw.png"
     fig.savefig(path)
+    plt.close(fig)
     return path
-
-
-GREEN = "#3A8F5B"
-GROUP = {"sys": ORANGE, "vis": BLUE, "txt": GREEN}
 
 
 def _save(fig, name: str) -> Path:

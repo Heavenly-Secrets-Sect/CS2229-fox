@@ -52,6 +52,34 @@ def set_run(run, size, color=NAVY, bold=False, italic=False):
     f.color.rgb = rgb(color)
 
 
+_SUB = re.compile(r"_\(([^)]*)\)|_([A-Za-z0-9]+(?:,[A-Za-z]+)?)|\^\(([^)]*)\)")
+
+
+def _runs_with_scripts(text):
+    """Split text into (piece, 'sub' | 'sup' | None): x_last -> x + subscript(last), e^(x−γ) -> e + superscript(x−γ)."""
+    out, pos = [], 0
+    for m in _SUB.finditer(text):
+        if m.start() > pos:
+            out.append((text[pos:m.start()], None))
+        if m.group(3) is not None:
+            out.append((m.group(3), "sup"))
+        else:
+            out.append((m.group(1) if m.group(1) is not None else m.group(2), "sub"))
+        pos = m.end()
+    if pos < len(text):
+        out.append((text[pos:], None))
+    return out
+
+
+def _add_scripted_runs(p, text, size, color, bold, italic=False):
+    for piece, kind in _runs_with_scripts(text):
+        r = p.add_run()
+        r.text = piece
+        set_run(r, size, color, bold, italic)
+        if kind:
+            r._r.get_or_add_rPr().set("baseline", "-25000" if kind == "sub" else "30000")
+
+
 def add_text(slide, x, y, w, h, paras, size=18, color=NAVY, bold=False, align=PP_ALIGN.LEFT,
              anchor=MSO_ANCHOR.TOP, bullet=False, after=6, name=None):
     """paras: list of str | list of (text, {bold, color, size}) runs."""
@@ -67,9 +95,7 @@ def add_text(slide, x, y, w, h, paras, size=18, color=NAVY, bold=False, align=PP
         p.space_after = Pt(after)
         runs = [(para, {})] if isinstance(para, str) else para
         for text, o in runs:
-            r = p.add_run()
-            r.text = text
-            set_run(r, o.get("size", size), o.get("color", color), o.get("bold", bold), o.get("italic", False))
+            _add_scripted_runs(p, text, o.get("size", size), o.get("color", color), o.get("bold", bold), o.get("italic", False))
         if bullet:
             pPr = p._p.get_or_add_pPr()
             pPr.set("marL", "285750")
@@ -128,9 +154,7 @@ def cell_set(cell, text, size=15, bold=False, color=NAVY, fill=None, align=PP_AL
     tf.word_wrap = True
     p = tf.paragraphs[0]
     p.alignment = align
-    r = p.add_run()
-    r.text = text
-    set_run(r, size, color, bold)
+    _add_scripted_runs(p, text, size, color, bold)
     cell.margin_left = cell.margin_right = Inches(0.08)
     cell.margin_top = cell.margin_bottom = Inches(0.04)
     cell.vertical_anchor = MSO_ANCHOR.MIDDLE
@@ -238,17 +262,29 @@ def fig_slide(eyebrow, title, img, descr, cap, bullets, notes, ours=None, fw=7.7
     return s
 
 
-def pe_table(s, groups, rows, tol, y=1.95, first_w=2.6, size=15, row_h=0.42, name=None, x=0.89, w=11.56):
-    """Paper | Ours pair of columns per group. rows: (label, [(paper, (ours, n) | None) ...])."""
+def fmt_ours(o, show_n):
+    """Ours cell: (mean, n) -> mean; (mean, std, n) -> mean ± std (n seeds); one seed has no std."""
+    if o is None:
+        return "–"
+    if len(o) == 2:
+        return fmt(o[0])
+    mean, sd, n = o
+    if n == 1:
+        return fmt(mean) + " (n=1)"
+    return f"{fmt(mean)} ± {fmt(sd)}" + (f" (n={n})" if show_n else "")
+
+
+def pe_table(s, groups, rows, tol, y=1.95, first_w=2.6, size=15, row_h=0.42, name=None, x=0.89, w=11.56, show_n=False, ours_share=0.5):
+    """Paper | Ours pair of columns per group. rows: (label, [(paper, ours | None) ...]); ours = (mean, n) or (mean, std, n)."""
     n = len(groups)
     rr = [[""] + [g if k == 0 else "" for g in groups for k in (0, 1)], [""] + ["Paper", "Ours"] * n]
     for label, pairs in rows:
         row = [label]
         for pv, o in pairs:
-            ov = o[0] if isinstance(o, tuple) else o
-            row += [(fmt(pv), {"color": GREY, "bold": False}), (fmt(ov), {"bold": True, "fill": tint(pv, ov, tol) or "FFFFFF"})]
+            row += [(fmt(pv), {"color": GREY, "bold": False}), (fmt_ours(o, show_n), {"bold": True})]
         rr.append(row)
-    cw = [first_w] + [(w - first_w) / (2 * n)] * (2 * n)
+    unit = (w - first_w) / n
+    cw = [first_w] + [unit * (1 - ours_share), unit * ours_share] * n
     tbl = add_table(s, x, y, w, cw, rr, header_rows=2, size=size, row_h=row_h, name=name)
     for g in range(n):
         tbl.cell(0, 1 + 2 * g).merge(tbl.cell(0, 2 + 2 * g))
@@ -291,9 +327,7 @@ def new_slide(eyebrow, title, notes):
     t = s.shapes.title
     t.left, t.top, t.width, t.height = Inches(0.89), Inches(1.07), Inches(11.86), Inches(0.62)
     t.text_frame.text = ""
-    r = t.text_frame.paragraphs[0].add_run()
-    r.text = title
-    set_run(r, 30, NAVY, True)
+    _add_scripted_runs(t.text_frame.paragraphs[0], title, 30, NAVY, True)
     s.notes_slide.notes_text_frame.text = notes
     m = re.match(r"(\d)(?:\.\d+)?\s", title)
     key = "A" if eyebrow.startswith("PHỤ LỤC") else (m.group(1) if m else ("ref" if title.startswith("Tài liệu") else None))
@@ -578,12 +612,12 @@ text_card(s, 8.65, 1.85, 3.8, 5.0, [
     "Lưu ý: softmax bất biến theo phép dịch khi tính chính xác; hiệu ứng dựa vào số học hữu hạn (phụ lục)"], size=15)
 
 s = new_slide(EB4, "4.8 RQ2: cơ sở nhân quả của can thiệp",
-              "Hai mục tiêu theo paper: triệt đường tắt (e^(x−γ) tiến tới machine epsilon, làm mịn biến thiên nhỏ mã hoá prior giả) và giữ neo cấu trúc (đỉnh attention đủ mạnh vẫn sống sót). Hình: một head rủi ro trước và sau can thiệp.")
-add_pic(s, panel("fig_15_redraw"), 0.89, 1.85, 6.6, 4.9, "Độ tin cậy vào system prompt và văn bản của một head rủi ro, trước và sau can thiệp")
-text_card(s, 7.75, 1.85, 4.7, 5.0, [
-    "Triệt đường tắt: e^(x−γ) tiến tới machine epsilon, làm mịn các biến thiên nhỏ mã hoá prior giả",
-    "Giữ neo cấu trúc: khác che nhị phân, đỉnh attention đủ mạnh vẫn sống sót",
-    "Ví dụ (Layer 2, Head 23): độ tin cậy vào system prompt giảm từ 84,05% xuống 7,39%"], size=16)
+              "Hai mục tiêu theo paper: triệt đường tắt (e^(x−γ) tiến tới machine epsilon, làm mịn biến thiên nhỏ mã hoá prior giả) và giữ neo cấu trúc (đỉnh attention đủ mạnh vẫn sống sót). Hình: một head rủi ro trước và sau can thiệp. Trái: chú ý rơi vào system prompt và văn bản. Phải: entropy của chú ý lên ảnh. Paper chỉ dùng phần văn bản để minh hoạ sự phân phối lại, không dùng để chấm điểm rủi ro.")
+add_pic(s, panel("fig_15_redraw"), 0.89, 1.85, 7.0, 4.9, "Khối lượng chú ý vào system prompt và văn bản, và entropy chú ý lên ảnh, của một head rủi ro trước và sau can thiệp")
+text_card(s, 8.15, 1.85, 4.3, 5.0, [
+    "Ví dụ một head rủi ro (Layer 2, Head 23): chú ý vào system prompt giảm từ 84,05% xuống 7,39%",
+    "Chú ý được phân phối lại sang ngữ cảnh văn bản (câu hỏi), và entropy chú ý lên ảnh giảm 4,36 → 2,76: chú ý lên ảnh tập trung hơn",
+    "Paper nêu: e^(x−γ) tiến tới machine epsilon, làm mịn biến thiên nhỏ mã hoá prior giả; đỉnh attention đủ mạnh vẫn sống sót"], size=15)
 
 s = new_slide(EB4, "4.9 RQ3: tập ứng viên và JSD cắt ngắn",
               "Mỗi bước có hai phân phối P_obs và P_do. Đo bất đồng bằng JSD trên tập ứng viên đã cắt đuôi (tránh nhiễu từ token xác suất thấp).")
@@ -632,10 +666,10 @@ s = new_slide(EB5, "5.2 Benchmark và độ đo",
 rows = [["Benchmark", "Đo cái gì", "Cách đo"],
         ["POPE", "Mô hình có bịa sự tồn tại của vật thể không: hỏi “Có X trong ảnh không?”, trả lời Yes/No", "Accuracy và F1 (cao hơn là tốt hơn); ba split Random, Popular, Adversarial, Adversarial khó nhất vì chọn vật thể hay đi kèm vật thể có trong ảnh"],
         ["CHAIR", "Ảo giác khi mô tả ảnh dài (captioning) trên ảnh COCO", "CHAIR_S: tỉ lệ caption có vật thể bịa; CHAIR_I: tỉ lệ vật thể bịa trên vật thể được nêu (thấp hơn là tốt hơn)"],
-        ["MME", "Khả năng tri giác theo từng tập con: Existence, Count, Position, Color", "Điểm theo tập con và tổng điểm (cao hơn là tốt hơn)"],
-        ["GPT-4V", "Chất lượng văn bản mở, GPT-4V làm giám khảo", "Correctness (độ đúng) và Detailedness (độ chi tiết)"],
+        ["MME", "Khả năng tri giác: mỗi ảnh có hai câu hỏi Yes/No gần giống nhau, đáp án một Yes một No; xét các tập con Existence, Count, Position, Color", "Accuracy (đúng từng câu) và Accuracy+ (đúng cả hai câu của ảnh); điểm MME = Accuracy + Accuracy+ (cao hơn là tốt hơn)"],
+        ["GPT-4V (riêng, bổ sung)", "Chất lượng mô tả ảnh dài: 50 ảnh COCO val2014, GPT-4V đóng vai giám khảo (không phải MME)", "Accuracy (đúng sự thật) và Detailedness (độ chi tiết)"],
         ["MMBench, MathVista", "Kiểm tra Fox không làm hỏng khả năng suy luận chung", "Accuracy; so với Sampling"]]
-add_table(s, 0.89, 1.8, 11.56, [2.0, 4.3, 5.26], lefty(rows), size=13, row_h=0.8, name="Benchmark và độ đo")
+add_table(s, 0.89, 1.8, 11.56, [2.0, 4.3, 5.26], lefty(rows), size=12, row_h=0.8, name="Benchmark và độ đo")
 
 s = new_slide(EB5, "5.3 Cách tính POPE và CHAIR",
               "POPE: ảnh và câu hỏi về một vật thể, trả lời Yes hoặc No; tính Accuracy và F1. CHAIR_S: tỉ lệ caption có vật thể bịa. CHAIR_I: tỉ lệ vật thể bịa. CHAIR thấp hơn là tốt hơn.")
@@ -647,32 +681,67 @@ text_card(s, 0.89, 5.6, 11.56, 1.3, [
     "POPE: P và R là precision và recall của câu trả lời Yes. CHAIR: vật thể được so với nhãn của ảnh COCO; thấp hơn là ít ảo giác hơn"], size=16)
 
 # =========================== 6. KẾT QUẢ THỰC NGHIỆM ======================================================
+def ms_rows(bb, bench):
+    """Paper | Ours rows with mean, std and seed count from our runs."""
+    rows = []
+    for m in P.METHODS:
+        lab = P.LABEL[m] if m != "fox" else "Fox"
+        if bench == "pope":
+            pairs = [(P.T1[bb][m][i], P.with_std(P.ours_pope, bb, m, P.SPLITS[i], "acc")) for i in range(3)]
+        elif bench == "chair":
+            pairs = [(P.T2[bb][m][i], P.with_std(P.ours_chair, bb, m, k)) for i, k in enumerate(("cs", "ci"))]
+        else:
+            pairs = ([(P.T1[bb][m][i], P.with_std(P.ours_pope, bb, m, P.SPLITS[i], "acc")) for i in range(3)]
+                     + [(P.T2[bb][m][i], P.with_std(P.ours_chair, bb, m, k)) for i, k in enumerate(("cs", "ci"))])
+        rows.append((lab, pairs))
+    return rows
+
+
+SEED_NOTE = "Ours: trung bình ± độ lệch chuẩn qua các seed (n = số seed); “–”: nhóm chưa chạy phương pháp này."
+
 s = new_slide(EB6, "6.1 Kết quả POPE trên LLaVA-1.5",
-              "Fox đạt Accuracy 81,93% ở Adversarial, split khó nhất. Mỗi ô: số của paper (xám) và số nhóm tự chạy lại (Ours).")
-rows = [(P.LABEL[m] if m != "fox" else "Fox", [(P.T1[P.LLAVA][m][i], D1["table1"][P.LLAVA][m][i]) for i in range(3)]) for m in P.METHODS]
-pe_table(s, ["Random", "Popular", "Adversarial"], rows, 1.0, first_w=2.0, size=14, row_h=0.4, name="POPE LLaVA-1.5")
+              "Fox đạt Accuracy 81,93% ở Adversarial, split khó nhất. Mỗi ô: số của paper (xám) và số nhóm tự chạy lại (Ours, trung bình ± độ lệch chuẩn, n là số seed). Adversarial chạy 10 seed, Random và Popular chạy 3 seed.")
+pe_table(s, ["Random", "Popular", "Adversarial"], ms_rows(P.LLAVA, "pope"), 1.0, first_w=1.6, size=12, row_h=0.42, name="POPE LLaVA-1.5", show_n=True, ours_share=0.62)
 text_card(s, 0.89, 5.7, 11.56, 1.25, [
     "Fox cao nhất ở Adversarial (81,93), split chứa nhiều bẫy ngôn ngữ nhất",
-    "Fox − Sampling ở Adversarial: paper +5,16, Ours +5,03 (10 seed)"], size=17)
+    "Fox − Sampling ở Adversarial: paper +5,16, Ours +5,03 (10 seed). " + SEED_NOTE], size=15)
 
 s = new_slide(EB6, "6.2 Kết quả CHAIR trên LLaVA-1.5",
-              "CHAIR_S và CHAIR_I càng thấp càng tốt. Fox thấp nhất trên mọi backbone trong paper; giảm CHAIR_I tương đối 16,2% (LLaVA-1.5) và 29,1% (InstructBLIP) so với SID.")
-rows = [(P.LABEL[m] if m != "fox" else "Fox", [(P.T2[P.LLAVA][m][i], D1["table2"][P.LLAVA][m][i]) for i in range(2)]) for m in P.METHODS]
-pe_table(s, ["CHAIR_S", "CHAIR_I"], rows, 2.0, first_w=2.4, size=14, row_h=0.38, name="CHAIR LLaVA-1.5")
-text_card(s, 0.89, 5.7, 11.56, 1.25, [
+              "CHAIR_S và CHAIR_I càng thấp càng tốt. Fox thấp nhất trên mọi backbone trong paper; giảm CHAIR_I tương đối 16,2% (LLaVA-1.5) và 29,1% (InstructBLIP) so với SID. Tập 500 ảnh COCO của paper không nêu tên nên mức tuyệt đối của CHAIR không so được (bất khả thi tái lập).")
+pe_table(s, ["CHAIR_S", "CHAIR_I"], ms_rows(P.LLAVA, "chair"), 2.0, first_w=2.0, size=13, row_h=0.4, name="CHAIR LLaVA-1.5", show_n=True, ours_share=0.62)
+text_card(s, 0.89, 5.6, 11.56, 1.35, [
     "Fox thấp nhất: CHAIR_S 46,40, CHAIR_I 12,90; CHAIR_I giảm 16,2% / 29,1% so với SID",
-    "Cả hai chỉ số cùng giảm. Mức tuyệt đối của CHAIR không so được: paper không nêu tập 500 ảnh COCO val2014 (bất khả thi tái lập)"], size=16)
+    "Mức tuyệt đối của CHAIR không so được: paper không nêu tập 500 ảnh COCO val2014 (bất khả thi tái lập)"], size=15)
 
-s = new_slide(EB6, "6.3 MME và đánh giá bằng GPT-4V",
-              "MME: Fox tăng tổng điểm, nổi bật ở Position và Color (các chiều phụ thuộc bằng chứng). GPT-4V: Correctness và Detailedness đều tăng nên không phải mô tả né tránh.")
-add_pic(s, figpath(5), 0.89, 1.85, 6.0, 3.6, "Điểm MME theo tập con trên LLaVA-1.5 và InstructBLIP")
-caption(s, 0.89, 5.45, 6.0, "MME: Fox cao nhất, nổi bật ở Position và Color", size=15)
-add_pic(s, figpath(6), 7.0, 1.85, 5.45, 3.6, "GPT-4V chấm Correctness và Detailedness trên ba backbone")
-caption(s, 7.0, 5.45, 5.45, "GPT-4V: Correctness và Detailedness", size=15)
-text_card(s, 0.89, 5.9, 11.56, 1.05, [
-    "LLaVA-1.5: MME 613,33 (SID 600,00); GPT-4V Correctness 5,89 → 7,04, Detailedness 5,82 → 6,19. Ours: MME tắt can thiệp (fox off) cao hơn Fox 58,4 điểm"], size=15)
+for idx, (bb, name_, note) in enumerate(((P.IBLIP, "InstructBLIP", "Ours chạy 4 phương pháp (Sampling, VCD, ICD, Fox) trên 3 seed; τ_JS = 0,2"),
+                                         (P.SHIKRA, "Shikra", "Ours chạy 2 phương pháp (Sampling, Fox) trên 3 seed, giao thức 10 token"))):
+    s = new_slide(EB6, f"6.{3 + idx} Kết quả trên {name_}",
+                  f"Kết quả POPE (accuracy ba split) và CHAIR trên {name_}. Mỗi ô: paper (xám) và Ours (trung bình ± độ lệch chuẩn qua 3 seed). {note}.")
+    pe_table(s, ["POPE Ran", "POPE Pop", "POPE Adv", "CHAIR_S", "CHAIR_I"], ms_rows(bb, "both"), 1.0, first_w=1.5, size=11, row_h=0.45,
+             name=f"{name_} POPE và CHAIR", show_n=False, ours_share=0.6)
+    text_card(s, 0.89, 5.65, 11.56, 1.3, [note + ". " + SEED_NOTE.replace("(n = số seed)", "(n = 3)")], size=14)
 
-s = new_slide(EB6, "6.4 Ablation: head và cổng hợp nhất",
+s = new_slide(EB6, "6.5 MME: đo cái gì và kết quả",
+              "MME chấm tri giác bằng câu hỏi Yes/No, mỗi ảnh có hai câu gần giống nhau với đáp án khác nhau. Accuracy đúng từng câu, Accuracy+ đòi hỏi đúng cả hai, điểm MME là tổng hai số. Fox tăng tổng điểm, nổi bật ở Position và Color. MME không dùng GPT-4V.")
+add_pic(s, figpath(5), 0.89, 1.85, 6.6, 4.4, "Điểm MME theo tập con trên LLaVA-1.5 và InstructBLIP")
+caption(s, 0.89, 6.3, 6.6, "Nguồn: paper, Figure 5 (Sampling, VCD, ICD, SID, Ours)", size=15)
+text_card(s, 7.75, 1.85, 4.7, 5.0, [
+    "Mỗi ảnh có hai câu hỏi Yes/No gần giống nhau, đáp án một Yes một No",
+    "Accuracy: đúng từng câu; Accuracy+: đúng cả hai câu của ảnh; điểm MME = hai số cộng lại",
+    "Fox nâng LLaVA-1.5 lên 613,33 (SID 600,00); Position 93,33 → 131,37, Color 150 → 165: các chiều phụ thuộc bằng chứng thị giác",
+    "Shikra: 430,00 → 446,63 (phụ lục của paper)"], size=15)
+
+s = new_slide(EB6, "6.6 Đánh giá mô tả ảnh bằng GPT-4V",
+              "Đây là đánh giá riêng, bổ sung cho POPE và CHAIR, không phải MME. 50 ảnh COCO val2014, mô hình sinh mô tả, GPT-4V đóng vai giám khảo chấm Accuracy (đúng sự thật) và Detailedness (độ chi tiết). Cả hai đều tăng nên Fox không đạt kết quả bằng cách mô tả né tránh.")
+add_pic(s, figpath(6), 0.89, 1.85, 6.6, 4.4, "GPT-4V chấm Accuracy và Detailedness trên ba backbone")
+caption(s, 0.89, 6.3, 6.6, "Nguồn: paper, Figure 6", size=15)
+text_card(s, 7.75, 1.85, 4.7, 5.0, [
+    "Đánh giá riêng, bổ sung cho POPE và CHAIR; không phải MME",
+    "50 ảnh COCO val2014: mô hình viết mô tả, GPT-4V chấm Accuracy (đúng sự thật) và Detailedness (độ chi tiết)",
+    "LLaVA-1.5: Accuracy 5,89 → 7,04, Detailedness 5,82 → 6,19",
+    "Cả hai cùng tăng: không phải mô tả né tránh"], size=15)
+
+s = new_slide(EB6, "6.7 Ablation: head và cổng hợp nhất",
               "Trái: cùng ngân sách K head, chọn head theo chẩn đoán hơn chọn ngẫu nhiên. Phải: hợp nhất kiểu hybrid (Eq. 7) tốt hơn luôn cố định hoặc luôn động.")
 add_pic(s, figpath(8), 0.89, 1.85, 5.6, 3.1, "Hiệu của head chẩn đoán trừ head ngẫu nhiên theo K")
 caption(s, 0.89, 4.95, 5.6, "Chọn theo chẩn đoán hơn chọn ngẫu nhiên ở mọi K", size=15)
@@ -682,24 +751,6 @@ pe_table(s, ["CHAIR_S", "CHAIR_I", "F1"], rows, 1.5, y=1.95, first_w=1.7, size=1
 text_card(s, 0.89, 5.4, 11.56, 1.5, [
     "Chọn head theo chẩn đoán hơn chọn ngẫu nhiên: Mean Acc +0,36 đến +1,16 tuỳ K (paper). Ours: head ngẫu nhiên +4,54 so với +5,03 của Fox",
     "Hybrid cho CHAIR và F1 tốt nhất so với luôn cố định hoặc luôn động"], size=16)
-
-s = new_slide(EB6, "6.5 Phân tích: nhóm so với tác giả",
-              "Fox − Sampling trên POPE-Adversarial ở từng backbone, paper so với nhóm tự chạy. Cùng chiều ở LLaVA-1.5, InstructBLIP, InternVL3; ngược chiều ở Shikra, Qwen3-VL, MathVista. Lý do ở khung bên phải.")
-rows = [["Thí nghiệm (Fox − Sampling)", "Paper", "Ours", "Nhận xét"],
-        ["LLaVA-1.5, POPE-Adversarial", "+5,16", "+5,03", "Khớp"],
-        ["LLaVA-1.5, CHAIR_S", "−11,20", "−6,98", "Cùng chiều, nhỏ hơn"],
-        ["InstructBLIP, POPE-Adv.", "+3,27", "+4,43", "Cùng chiều"],
-        ["Shikra, POPE-Adv.", "+3,20", "−1,53", "Ngược chiều"],
-        ["Qwen3-VL-8B, POPE-Adv.", "+0,60", "−0,43", "Ngược chiều"],
-        ["InternVL3-8B, POPE-Adv.", "+0,74", "+3,21", "Cùng chiều, lớn hơn"],
-        ["MMBench", "+0,7", "+0,36", "Cùng chiều"],
-        ["MathVista (500 câu)", "+0,63", "−0,94", "Ngược chiều"]]
-add_table(s, 0.89, 1.85, 7.4, [3.3, 1.0, 1.0, 2.1], lefty(rows), size=13, row_h=0.5, name="So sánh paper và Ours")
-text_card(s, 8.5, 1.85, 3.95, 5.0, [
-    "Khớp ở LLaVA-1.5 (10 seed); VCD, ICD, CausalMM, SID do nhóm tự cài nên lệch nhiều hơn",
-    "CHAIR: tập 500 ảnh của paper không nêu tên, CHAIR_S dịch tới 5,20 điểm giữa các lần rút ảnh",
-    "Shikra: Sampling của nhóm thấp hơn paper khoảng 5 điểm",
-    "Qwen3-VL cần câu lệnh trả lời một từ; MathVista 34,4 so với 19,53 chưa giải thích được"], size=14, title="Vì sao lệch")
 
 # =========================== 7. KẾT LUẬN =================================================================
 s = new_slide(EB7, "7 Kết luận và giới hạn",

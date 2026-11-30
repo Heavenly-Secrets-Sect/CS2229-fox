@@ -130,6 +130,9 @@ def _metric(r: "R.RunResult", key: str) -> Optional[float]:
     return None
 
 
+_STATS = False          # when True, cell() returns (mean, sample std, n seeds) instead of (mean, n)
+
+
 def cell(method: str, bench: str, split: str, decoding: str, key: str, arm: str,
          model: str = "llava", mnt: Optional[int] = None, template: Optional[str] = None,
          sysprompt: Optional[str] = None) -> Optional[Tuple[float, int]]:
@@ -163,6 +166,9 @@ def cell(method: str, bench: str, split: str, decoding: str, key: str, arm: str,
             vals[r.seed] = v
     if not vals:
         return None
+    if _STATS:
+        sd = st.stdev(vals.values()) if len(vals) > 1 else 0.0
+        return round(st.mean(vals.values()), 2), round(sd, 2), len(vals)
     return round(st.mean(vals.values()), 2), len(vals)
 
 
@@ -214,6 +220,16 @@ def ours_greedy(method: str, metric: str, split: Optional[str] = None):
     if method == "opera":
         return cell("opera", "pope", split, "greedy", metric, "opera mnt=10", mnt=10)
     return cell(method, "pope", split, "greedy", metric, arm, mnt=1)
+
+
+def with_std(fn, *args, **kw):
+    """Call one of the ours_* lookups and get (mean, std, n) instead of (mean, n)."""
+    global _STATS
+    _STATS = True
+    try:
+        return fn(*args, **kw)
+    finally:
+        _STATS = False
 
 
 def build() -> Dict[str, object]:
