@@ -683,18 +683,7 @@ text_card(s, 0.89, 5.4, 11.56, 1.5, [
     "Chọn head theo chẩn đoán hơn chọn ngẫu nhiên: Mean Acc +0,36 đến +1,16 tuỳ K (paper). Ours: head ngẫu nhiên +4,54 so với +5,03 của Fox",
     "Hybrid cho CHAIR và F1 tốt nhất so với luôn cố định hoặc luôn động"], size=16)
 
-s = new_slide(EB6, "6.5 Backbone mới và chi phí",
-              "Qwen3-VL-8B và InternVL3-8B với siêu tham số mặc định: Fox vẫn cải thiện POPE-Adversarial và giảm CHAIR (theo paper). Fox cần hai lượt suy luận, độ trễ cùng cỡ VCD và SID.")
-rows = []
-for bb in ("Qwen3-VL-8B", "InternVL3-8B"):
-    for m in ("sampling", "fox"):
-        rows.append((f"{bb} · {'Sampling' if m == 'sampling' else 'Fox'}", [(P.T10[bb][m][i], D2["table10"][bb][m][i]) for i in range(4)]))
-pe_table(s, ["POPE Acc", "POPE F1", "CHAIR_S", "CHAIR_I"], rows, 1.5, y=1.85, first_w=3.0, size=11, row_h=0.34, name="Backbone mới")
-rows = [(P.LABEL[m] if m != "fox" else "Fox", [(P.T6[m][0], D2["table6"][m][0]), (P.T6[m][1], D2["table6"][m][1]), (P.T6[m][2], D2["table6"][m][2])]) for m in P.T6]
-pe_table(s, ["1/token (ms)", "10/token (ms)", "ACC (%)"], rows, 20.0, y=4.1, first_w=3.0, size=11, row_h=0.34, name="Độ trễ")
-add_text(s, 0.89, 6.5, 11.56, 0.4, ["Trên: backbone mới. Dưới: độ trễ (paper A100, Ours 2×T4, chỉ so được tỉ lệ)."], size=14, color=GREY, after=0)
-
-s = new_slide(EB6, "6.6 Phân tích: nhóm so với tác giả",
+s = new_slide(EB6, "6.5 Phân tích: nhóm so với tác giả",
               "Fox − Sampling trên POPE-Adversarial ở từng backbone, paper so với nhóm tự chạy. Cùng chiều ở LLaVA-1.5, InstructBLIP, InternVL3; ngược chiều ở Shikra, Qwen3-VL, MathVista. Lý do ở khung bên phải.")
 rows = [["Thí nghiệm (Fox − Sampling)", "Paper", "Ours", "Nhận xét"],
         ["LLaVA-1.5, POPE-Adversarial", "+5,16", "+5,03", "Khớp"],
@@ -772,6 +761,19 @@ text_card(s, 8.65, 1.85, 3.8, 5.0, [
     "Số càng lớn thì hai số biểu diễn được liền kề càng cách xa (ở mức 10⁴ là 8)",
     "Về toán, trừ cùng một hằng số γ khỏi mọi logit không đổi softmax",
     "Trong số học hữu hạn thì khác; paper dựa vào đó để bão hoà logit"], size=16)
+
+
+k[0] += 1
+s = new_slide(APPX_EB, f"A.{k[0]}  Backbone mới và chi phí",
+              "Qwen3-VL-8B và InternVL3-8B với siêu tham số mặc định: Fox vẫn cải thiện POPE-Adversarial và giảm CHAIR (theo paper). Fox cần hai lượt suy luận, độ trễ cùng cỡ VCD và SID.")
+rows = []
+for bb in ("Qwen3-VL-8B", "InternVL3-8B"):
+    for m in ("sampling", "fox"):
+        rows.append((f"{bb} · {'Sampling' if m == 'sampling' else 'Fox'}", [(P.T10[bb][m][i], D2["table10"][bb][m][i]) for i in range(4)]))
+pe_table(s, ["POPE Acc", "POPE F1", "CHAIR_S", "CHAIR_I"], rows, 1.5, y=1.85, first_w=3.0, size=11, row_h=0.34, name="Backbone mới")
+rows = [(P.LABEL[m] if m != "fox" else "Fox", [(P.T6[m][0], D2["table6"][m][0]), (P.T6[m][1], D2["table6"][m][1]), (P.T6[m][2], D2["table6"][m][2])]) for m in P.T6]
+pe_table(s, ["1/token (ms)", "10/token (ms)", "ACC (%)"], rows, 20.0, y=4.1, first_w=3.0, size=11, row_h=0.34, name="Độ trễ")
+add_text(s, 0.89, 6.5, 11.56, 0.4, ["Trên: backbone mới. Dưới: độ trễ (paper A100, Ours 2×T4, chỉ so được tỉ lệ)."], size=14, color=GREY, after=0)
 
 
 apx_fig("Hai cửa sổ tính m_V,tail", figpath(12), "Phân bố m_V,tail với tail=32 và tail=1", "Nguồn: paper, Figure 12 (Appendix A.1)",
