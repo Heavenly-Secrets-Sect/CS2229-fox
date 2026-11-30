@@ -222,6 +222,30 @@ def ours_greedy(method: str, metric: str, split: Optional[str] = None):
     return cell(method, "pope", split, "greedy", metric, arm, mnt=1)
 
 
+MME_SUBSETS = ("existence", "count", "position", "color")
+
+
+def mme_four(method: str, arm: str) -> Optional[Dict[str, Tuple[float, float, int]]]:
+    """LLaVA MME score per subset and the paper's Total (existence + count + position + color): mean, sample std, seeds."""
+    per: Dict[int, List[float]] = {}
+    for r in results():
+        if r.benchmark != "mme" or r.method != method or r.arm != arm or not 42 <= r.seed <= 59:
+            continue
+        if r.met.get("complete") is False or "llava" not in r.prov["model_id"].lower():
+            continue
+        pc = r.met["per_category"]
+        per[r.seed] = [float(pc[k]["score"]) for k in MME_SUBSETS]
+    if not per:
+        return None
+    out: Dict[str, Tuple[float, float, int]] = {}
+    cols = list(zip(*per.values()))
+    for k, c in zip(MME_SUBSETS, cols):
+        out[k] = (round(st.mean(c), 2), round(st.stdev(c) if len(c) > 1 else 0.0, 2), len(c))
+    tot = [sum(v) for v in per.values()]
+    out["total"] = (round(st.mean(tot), 2), round(st.stdev(tot) if len(tot) > 1 else 0.0, 2), len(tot))
+    return out
+
+
 def with_std(fn, *args, **kw):
     """Call one of the ours_* lookups and get (mean, std, n) instead of (mean, n)."""
     global _STATS

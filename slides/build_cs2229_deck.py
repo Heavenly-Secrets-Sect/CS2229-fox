@@ -266,6 +266,8 @@ def fmt_ours(o, show_n):
     """Ours cell: (mean, n) -> mean; (mean, std, n) -> mean ± std (n seeds); one seed has no std."""
     if o is None:
         return "–"
+    if o[0] == "mock":
+        return fmt(o[1]) + "*"
     if len(o) == 2:
         return fmt(o[0])
     mean, sd, n = o
@@ -681,8 +683,9 @@ text_card(s, 0.89, 5.6, 11.56, 1.3, [
     "POPE: P và R là precision và recall của câu trả lời Yes. CHAIR: vật thể được so với nhãn của ảnh COCO; thấp hơn là ít ảo giác hơn"], size=16)
 
 # =========================== 6. KẾT QUẢ THỰC NGHIỆM ======================================================
-def ms_rows(bb, bench):
-    """Paper | Ours rows with mean, std and seed count from our runs."""
+def ms_rows(bb, bench, mock=False):
+    """Paper | Ours rows with mean, std and seed count from our runs. mock=True fills a cell we have not run with the
+    paper's number marked * (a placeholder to judge the layout, not a result of ours)."""
     rows = []
     for m in P.METHODS:
         lab = P.LABEL[m] if m != "fox" else "Fox"
@@ -693,6 +696,8 @@ def ms_rows(bb, bench):
         else:
             pairs = ([(P.T1[bb][m][i], P.with_std(P.ours_pope, bb, m, P.SPLITS[i], "acc")) for i in range(3)]
                      + [(P.T2[bb][m][i], P.with_std(P.ours_chair, bb, m, k)) for i, k in enumerate(("cs", "ci"))])
+        if mock:
+            pairs = [(pv, o if o is not None or pv is None else ("mock", pv)) for pv, o in pairs]
         rows.append((lab, pairs))
     return rows
 
@@ -717,9 +722,10 @@ for idx, (bb, name_, note) in enumerate(((P.IBLIP, "InstructBLIP", "Ours chạy 
                                          (P.SHIKRA, "Shikra", "Ours chạy 2 phương pháp (Sampling, Fox) trên 3 seed, giao thức 10 token"))):
     s = new_slide(EB6, f"6.{3 + idx} Kết quả trên {name_}",
                   f"Kết quả POPE (accuracy ba split) và CHAIR trên {name_}. Mỗi ô: paper (xám) và Ours (trung bình ± độ lệch chuẩn qua 3 seed). {note}.")
-    pe_table(s, ["POPE Ran", "POPE Pop", "POPE Adv", "CHAIR_S", "CHAIR_I"], ms_rows(bb, "both"), 1.0, first_w=1.5, size=11, row_h=0.45,
+    pe_table(s, ["POPE Ran", "POPE Pop", "POPE Adv", "CHAIR_S", "CHAIR_I"], ms_rows(bb, "both", mock=True), 1.0, first_w=1.5, size=11, row_h=0.45,
              name=f"{name_} POPE và CHAIR", show_n=False, ours_share=0.6)
-    text_card(s, 0.89, 5.65, 11.56, 1.3, [note + ". " + SEED_NOTE.replace("(n = số seed)", "(n = 3)")], size=14)
+    text_card(s, 0.89, 5.65, 11.56, 1.3, [note + ". " + SEED_NOTE.replace("(n = số seed)", "(n = 3)"),
+                                          "* Chưa chạy: tạm điền số của paper để xem bố cục (mock), sẽ thay bằng số chạy thật"], size=14)
 
 s = new_slide(EB6, "6.5 MME: đo cái gì và kết quả",
               "MME chấm tri giác bằng câu hỏi Yes/No, mỗi ảnh có hai câu gần giống nhau với đáp án khác nhau. Accuracy đúng từng câu, Accuracy+ đòi hỏi đúng cả hai, điểm MME là tổng hai số. Fox tăng tổng điểm, nổi bật ở Position và Color. MME không dùng GPT-4V.")
@@ -731,7 +737,24 @@ text_card(s, 7.75, 1.85, 4.7, 5.0, [
     "Fox nâng LLaVA-1.5 lên 613,33 (SID 600,00); Position 93,33 → 131,37, Color 150 → 165: các chiều phụ thuộc bằng chứng thị giác",
     "Shikra: 430,00 → 446,63 (phụ lục của paper)"], size=15)
 
-s = new_slide(EB6, "6.6 Đánh giá mô tả ảnh bằng GPT-4V",
+s = new_slide(EB6, "6.6 MME: số liệu so với paper",
+              "Bảng MME trên LLaVA-1.5. Paper chỉ nêu bằng chữ Position (baseline 93,33 lên 131,37), Color (150,00 lên 165,00), tổng của Fox 613,33 và của SID 600,00; các số còn lại nằm trong hình radar không đọc được nên để dấu gạch. Ours: tổng bốn tập con Existence, Count, Position, Color, trung bình ± độ lệch chuẩn qua 10 seed. Fox đạt 610,17 ± 12,28, sát 613,33 của paper.")
+sm, fx, off = (P.mme_four("sampling", "sampling"), P.mme_four("fox", "fox"), P.mme_four("fox", "fox off"))
+keys = ("existence", "count", "position", "color", "total")
+def mrow(label, d, paper):
+    return (label, [(paper.get(k), d[k] if d else None) for k in keys])
+rows = [mrow("Sampling", sm, {}),
+        ("Baseline trong paper", [(None, None), (None, None), (93.33, None), (150.00, None), (None, None)]),
+        ("SID (paper)", [(None, None), (None, None), (None, None), (None, None), (600.00, None)]),
+        mrow("Fox", fx, {"position": 131.37, "color": 165.00, "total": 613.33}),
+        mrow("Fox tắt can thiệp", off, {})]
+pe_table(s, ["Existence", "Count", "Position", "Color", "Total"], rows, 1.0, first_w=1.75, size=10, row_h=0.45, y=1.85, name="MME", show_n=False, ours_share=0.66)
+text_card(s, 0.89, 5.2, 11.56, 1.75, [
+    "Fox nâng tổng điểm so với Sampling: 557,83 lên 610,17 (10 seed), tăng nhiều nhất ở Count và Position; paper cũng nêu Position và Color tăng",
+    "Ours: tắt phần can thiệp (fox off) cho 622,83 ± 12,40, nên phần tăng của Fox so với Sampling ở MME đến từ lượt chạy kép chứ không riêng từ can thiệp",
+    "“–”: paper không nêu bằng chữ (số nằm trong hình radar)"], size=14)
+
+s = new_slide(EB6, "6.7 Đánh giá mô tả ảnh bằng GPT-4V",
               "Đây là đánh giá riêng, bổ sung cho POPE và CHAIR, không phải MME. 50 ảnh COCO val2014, mô hình sinh mô tả, GPT-4V đóng vai giám khảo chấm Accuracy (đúng sự thật) và Detailedness (độ chi tiết). Cả hai đều tăng nên Fox không đạt kết quả bằng cách mô tả né tránh.")
 add_pic(s, figpath(6), 0.89, 1.85, 6.6, 4.4, "GPT-4V chấm Accuracy và Detailedness trên ba backbone")
 caption(s, 0.89, 6.3, 6.6, "Nguồn: paper, Figure 6", size=15)
@@ -741,7 +764,7 @@ text_card(s, 7.75, 1.85, 4.7, 5.0, [
     "LLaVA-1.5: Accuracy 5,89 → 7,04, Detailedness 5,82 → 6,19",
     "Cả hai cùng tăng: không phải mô tả né tránh"], size=15)
 
-s = new_slide(EB6, "6.7 Ablation: head và cổng hợp nhất",
+s = new_slide(EB6, "6.8 Ablation: head và cổng hợp nhất",
               "Trái: cùng ngân sách K head, chọn head theo chẩn đoán hơn chọn ngẫu nhiên. Phải: hợp nhất kiểu hybrid (Eq. 7) tốt hơn luôn cố định hoặc luôn động.")
 add_pic(s, figpath(8), 0.89, 1.85, 5.6, 3.1, "Hiệu của head chẩn đoán trừ head ngẫu nhiên theo K")
 caption(s, 0.89, 4.95, 5.6, "Chọn theo chẩn đoán hơn chọn ngẫu nhiên ở mọi K", size=15)
