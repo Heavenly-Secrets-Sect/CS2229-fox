@@ -233,10 +233,9 @@ def fig_slide(eyebrow, title, img, descr, cap, bullets, notes, ours=None, fw=7.7
     if bullets:
         x = 0.89 + fw + 0.25
         w = 12.45 - x
-        add_card(s, x, 1.95, w, 4.5, STRIP)
-        add_text(s, x + 0.2, 2.1, w - 0.4, 4.2, bullets, size=18, color=NAVY, bullet=True, after=10)
+        text_card(s, x, 1.95, w, 4.5 if not ours else 3.5, bullets, size=18)
         if ours:
-            add_text(s, x + 0.2, 5.4, w - 0.4, 1.0, [[("Ours: ", {"bold": True, "color": BLUE}), (ours, {})]], size=15, color=NAVY, after=0)
+            text_card(s, x, 5.55, w, 0.95, [[("Ours: ", {"bold": True}), (ours, {})]], size=15)
     return s
 
 
@@ -356,14 +355,32 @@ def lefty(rows):
     return [rows[0]] + [[r[0]] + [(c, {"align": PP_ALIGN.LEFT, "bold": False}) for c in r[1:]] for r in rows[1:]]
 
 
+def _fit_size(items, w, h, lo, hi=24):
+    """Largest font size in [lo, hi] at which the bullets (estimated for Times) still fit in a w x h box."""
+    texts = [t if isinstance(t, str) else "".join(r[0] for r in t) for t in items]
+    best = lo
+    for size in range(lo, hi + 1):
+        chars_per_line = max(8, (w - 0.45) * 72 / (size * 0.47))
+        lines = sum(-(-len(t) // int(chars_per_line)) for t in texts)
+        height = (lines * size * 1.22 + len(texts) * 9) / 72
+        if height <= h:
+            best = size
+    return best
+
+
 def text_card(s, x, y, w, h, items, size=18, title=None):
-    """A shaded card with short bullets: what the audience should take from the slide."""
+    """A shaded card with short bullets. The font grows until the text fills the card, and the text block is
+    centred vertically, so a card is never half empty."""
     add_card(s, x, y, w, h, STRIP)
-    yy = y + 0.12
+    pad = 0.12
+    top = y + pad
     if title:
-        add_text(s, x + 0.2, yy, w - 0.4, 0.4, [title], size=size + 2, bold=True, color=BLUE, after=0)
-        yy += 0.5
-    add_text(s, x + 0.2, yy, w - 0.4, h - (yy - y) - 0.1, items, size=size, color=NAVY, bullet=True, after=8)
+        tsz = min(26, max(size + 2, _fit_size([title], w - 0.4, 0.6, size + 2, 26)))
+        add_text(s, x + 0.2, top, w - 0.4, 0.55, [title], size=tsz, bold=True, color=BLUE, after=0)
+        top += 0.55
+    avail = y + h - top - pad
+    fs = _fit_size(items, w - 0.4, avail * 0.92, size)
+    add_text(s, x + 0.2, top, w - 0.4, avail, items, size=fs, color=NAVY, bullet=True, after=9, anchor=MSO_ANCHOR.MIDDLE)
 
 
 def formula_stack(s, items, x=0.89, y=1.85, w=7.5, gap=0.1):
@@ -419,9 +436,7 @@ for k, (head, body) in enumerate((("① Góc nhìn mới", "Ảo giác là lệc
                                   ("② Framework Fox", "Inference-time, dựa trên mô hình nhân quả: entropy probe định vị head rủi ro, do-operator cắt đường tắt"),
                                   ("③ Thực nghiệm", "Vượt baseline, cải thiện 22,9% trên CHAIR, giảm ảo giác mà vẫn giữ độ phong phú mô tả"))):
     x = 0.89 + k * 3.92
-    add_card(s, x, 4.55, 3.72, 2.35, STRIP)
-    add_text(s, x + 0.2, 4.63, 3.3, 0.4, [head], size=19, bold=True, color=BLUE, after=0)
-    add_text(s, x + 0.2, 5.1, 3.35, 1.75, [body], size=15, color=NAVY, after=0)
+    text_card(s, x, 4.55, 3.72, 2.35, [body], size=15, title=head)
 
 # =========================== 3. GIỚI THIỆU BÀI TOÁN (PRELIMINARY) =======================================
 s = new_slide(EB3, "3.1 Bài toán: đầu vào và token",
@@ -504,10 +519,7 @@ for k, (head, q, ins) in enumerate((("RQ1 · Chẩn đoán", "Với multi-head a
                                     ("RQ2 · Can thiệp", "Làm thế nào chặn một cách vật lý đường tắt bệnh lý mà không làm thay đổi các tham số cố định của mô hình?", "Insight II: can thiệp phẫu thuật, cắt shortcut nhưng giữ năng lực lập luận cấu trúc"),
                                     ("RQ3 · Phối hợp", "Làm thế nào đưa bằng chứng can thiệp vào để sửa ảo giác mà không làm xáo trộn sự ổn định ngôn ngữ toàn cục?", "Insight III: hiệu chỉnh tín hiệu can thiệp theo mức phù hợp với phân phối quan sát"))):
     x = 0.89 + k * 3.92
-    add_card(s, x, 1.9, 3.72, 5.0, STRIP)
-    add_text(s, x + 0.2, 2.0, 3.3, 0.45, [head], size=21, bold=True, color=BLUE, after=0)
-    add_text(s, x + 0.2, 2.6, 3.35, 2.5, [q], size=15, color=NAVY, after=0)
-    add_text(s, x + 0.2, 5.1, 3.35, 1.7, [ins], size=14, color=INK, after=0)
+    text_card(s, x, 1.9, 3.72, 5.0, [q, ins], size=16, title=head)
 
 s = new_slide(EB4, "4.2 RQ1: Insight I và trục thời gian",
               "Hallucination là lệch cấu trúc động, không phải thiếu tín hiệu đồng đều. Định vị theo hai trục: bước nào (thời gian) và head nào (không gian). Hai mỏ neo thời gian: x_last và y_(t-1).")
@@ -516,9 +528,7 @@ text_card(s, 0.89, 1.9, 11.56, 1.45, [
 for k, (head, body) in enumerate((("x_last: cái “bắt tay” đa phương thức", "Token cuối của chuỗi prefix X. Là node cuối của quá trình tích hợp đa phương thức, nén ngữ cảnh thị giác và ngôn ngữ thành hidden state ban đầu. Nếu ở đây không bám được ảnh thì quỹ đạo sinh bị khởi tạo sai."),
                                   ("y_(t−1): mỏ neo tự hồi quy", "Token đứng ngay trước dự đoán hiện tại y_t. Là nút cha nhân quả gần nhất, nên nhạy nhất với sự thống trị tức thời của prior do các head thiên về ngôn ngữ gây ra khi sinh."))):
     x = 0.89 + k * 5.9
-    add_card(s, x, 3.55, 5.66, 3.35, STRIP)
-    add_text(s, x + 0.2, 3.65, 5.3, 0.45, [head], size=19, bold=True, color=BLUE, after=0)
-    add_text(s, x + 0.2, 4.2, 5.3, 2.6, [body], size=16, color=NAVY, after=0)
+    text_card(s, x, 3.55, 5.66, 3.35, [body], size=17, title=head)
 
 s = new_slide(EB4, "4.3 RQ1: trục không gian (m_sys)",
               "Chia các chỉ số key thành system, ảnh, văn bản. m_sys: tại các bước quyết định Q, head dành bao nhiêu chú ý cho system prompt. Ví dụ hàng attention: 0,50.")
@@ -608,9 +618,7 @@ for k, (head, body) in enumerate((("① Chẩn đoán (RQ1)", "Giao các bước
                                   ("② Can thiệp (RQ2)", "Thực thi do-operator bằng bão hoà logit để cắt đường tắt"),
                                   ("③ Hợp nhất (RQ3)", "Hoà P_obs và P_do bằng cổng JSD, rồi softmax để sinh token"))):
     x = 0.89 + k * 3.92
-    add_card(s, x, 5.3, 3.72, 1.6, STRIP)
-    add_text(s, x + 0.2, 5.38, 3.3, 0.4, [head], size=19, bold=True, color=BLUE, after=0)
-    add_text(s, x + 0.2, 5.85, 3.35, 1.0, [body], size=15, color=NAVY, after=0)
+    text_card(s, x, 5.3, 3.72, 1.6, [body], size=15, title=head)
 
 # =========================== 5. THIẾT LẬP THỰC NGHIỆM ===================================================
 s = new_slide(EB5, "5.1 Mô hình và baseline được so sánh",
@@ -716,11 +724,7 @@ items = (("Chẩn đoán", "Tìm head rủi ro bằng chú ý vào system prompt
          ("Hợp nhất", "Cổng JSD hoà giải nhánh quan sát và nhánh can thiệp"),
          ("Kết quả", "Giảm ảo giác trên POPE, CHAIR, MME với độ trễ cùng cỡ contrastive decoding"))
 for k, (head, body) in enumerate(items):
-    y = 1.9 + k * 1.2
-    add_card(s, 0.89, y, 7.5, 1.05)
-    add_badge(s, 1.05, y + 0.27, str(k + 1), d=0.5)
-    add_text(s, 1.7, y + 0.05, 6.6, 0.4, [head], size=22, bold=True, after=0)
-    add_text(s, 1.7, y + 0.45, 6.6, 0.6, [body], size=15, color=INK, after=0)
+    text_card(s, 0.89, 1.9 + k * 1.2, 7.5, 1.1, [body], size=16, title=f"{k + 1}. {head}")
 text_card(s, 8.65, 1.9, 3.8, 4.7, [
     "Không bảo đảm đúng sự thật",
     "Chỉ kiểm tra chủ yếu trên benchmark theo vật thể",
