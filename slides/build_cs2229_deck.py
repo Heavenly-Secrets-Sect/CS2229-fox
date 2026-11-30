@@ -470,18 +470,27 @@ text_card(s, 7.75, 1.85, 4.7, 5.0, [
     "Ví dụ: head này dành 50% chú ý cho system prompt",
     "Fox điều chỉnh trực tiếp L, trước bước chuẩn hoá"], size=16)
 
-s = new_slide(EB3, "3.4 Công cụ toán: entropy và JSD",
-              "Entropy thấp khi tập trung, cao khi dàn đều. JSD đo hai phân phối khác nhau bao nhiêu. Fox dùng entropy để tìm head không bám ảnh và JSD để đo bất đồng hai nhánh.")
+s = new_slide(EB3, "3.4 Công cụ toán: entropy",
+              "Entropy thấp khi tập trung, cao khi dàn đều. Fox dùng entropy của chú ý trên token ảnh để tìm head không bám được chỗ nào trong ảnh.")
 add_pic(s, panel("theory_entropy"), 0.89, 1.85, 7.0, 3.0, "Entropy của chú ý tập trung và chú ý dàn đều")
-formula(s, "f_entropy", 0.89, 4.95, 7.0, scale=1.2, align="center")
-formula(s, "f_jsd", 0.89, 5.85, 7.0, scale=1.15, align="center")
+formula(s, "f_entropy", 0.89, 5.0, 7.0, scale=1.3, align="center")
 text_card(s, 8.15, 1.85, 4.3, 5.0, [
     "Entropy đo độ phân tán: thấp khi tập trung vào một chỗ, cao khi dàn đều (tối đa ln N)",
     "Ví dụ 4 token ảnh: (0,7; 0,1; 0,1; 0,1) cho 0,94; dàn đều cho 1,39",
-    "JSD đo hai phân phối khác nhau bao nhiêu (đối xứng; M = (P + Q)/2; nhỏ nghĩa là giống nhau)",
-    "Fox dùng entropy để tìm head không bám ảnh, JSD để đo độ bất đồng giữa hai nhánh"], size=16)
+    "Fox dùng entropy của chú ý trên token ảnh (H_vis) để tìm head không bám được vùng nào của ảnh"], size=17)
 
-s = new_slide(EB3, "3.5 Quan sát và can thiệp trong Fox",
+s = new_slide(EB3, "3.5 Công cụ toán: JSD",
+              "JSD là viết tắt của Jensen-Shannon Divergence. Xây từ KL divergence nhưng đối xứng và hữu hạn. Hai phân phối giống nhau thì JSD bằng 0, càng khác thì càng lớn. Trong Fox: so P_obs với P_do trên tập ứng viên, d_t làm cổng chọn hệ số hợp nhất.")
+add_pic(s, panel("theory_jsd"), 0.89, 1.85, 7.3, 3.1, "JSD giữa hai phân phối token: bất đồng và đồng thuận")
+formula(s, "f_jsd", 0.89, 5.05, 7.3, scale=1.25, align="center")
+add_text(s, 0.89, 5.85, 7.3, 0.9, ["M = (P + Q)/2;   KL(P ‖ Q) = Σ P_i ln(P_i / Q_i)"], size=17, color=INK, after=0, align=PP_ALIGN.CENTER)
+text_card(s, 8.45, 1.85, 4.0, 5.0, [
+    "JSD = Jensen–Shannon Divergence: đo hai phân phối khác nhau bao nhiêu",
+    "Đối xứng, luôn hữu hạn (KL thì không); bằng 0 khi P = Q, càng khác càng lớn",
+    "Ví dụ: (0,9; 0,1) với (0,1; 0,9) cho 0,37; (0,6; 0,4) với (0,5; 0,5) cho 0,01",
+    "Trong Fox: so P_obs với P_do; d_t là độ bất đồng, quyết định hệ số hợp nhất"], size=16)
+
+s = new_slide(EB3, "3.6 Quan sát và can thiệp trong Fox",
               "Trong Fox, quan sát nghĩa là mô hình chạy bình thường, ra phân phối P_obs. Can thiệp do(H_R) nghĩa là ép các head rủi ro về nhiễu nền (bằng bão hoà logit) rồi chạy lại, ra phân phối P_do. Mỗi bước sinh đều tính cả hai. Mediator là attention head: thông tin từ system prompt và ảnh đi qua head để tới token đầu ra.")
 add_pic(s, panel("theory_causal_fox"), 0.89, 1.8, 7.3, 3.2, "Quan sát: đường tắt từ system prompt qua head rủi ro đang chạy. Can thiệp: ép head rủi ro về nhiễu nền")
 formula_stack(s, [("f_pobs", "", 1.4), ("f_pdo", "", 1.15)], x=0.89, y=5.0, w=7.3, gap=0.15)
@@ -491,7 +500,7 @@ text_card(s, 8.45, 1.85, 4.0, 5.0, [
     "Can thiệp do(H_R): ép các head rủi ro về nhiễu nền, đường tắt từ system prompt bị cắt, ra P_do",
     "Fox tính cả hai ở mỗi bước rồi hoà trộn"], size=17)
 
-s = new_slide(EB3, "3.6 Mô hình nhân quả của giải mã",
+s = new_slide(EB3, "3.7 Mô hình nhân quả của giải mã",
               "Các attention head tại các bước quyết định là mediator. H_S ổn định, bám thị giác; H_R rủi ro, bám prior của system prompt. do(H_R) cắt đường tắt; đầu ra hoà P_obs và P_do.")
 add_pic(s, figpath(2), 0.89, 1.8, 11.56, 2.8, "Mô hình nhân quả của quá trình giải mã: quan sát và can thiệp")
 text_card(s, 0.89, 4.7, 11.56, 2.2, [
@@ -499,7 +508,7 @@ text_card(s, 0.89, 4.7, 11.56, 2.2, [
     "H_S (stable) bám bằng chứng thị giác; H_R (risky) tách khỏi thị giác, bám prior của system prompt, tạo đường tắt X_sys → H_R → Y_t",
     "Can thiệp do(H_R) cắt đường tắt; đầu ra cuối hoà phân phối quan sát P_obs và phân phối can thiệp P_do"], size=16)
 
-s = new_slide(EB3, "3.7 Số học hữu hạn và bão hoà logit",
+s = new_slide(EB3, "3.8 Số học hữu hạn và bão hoà logit",
               "Máy tính lưu số với độ chính xác hữu hạn. Toán học: softmax không đổi khi trừ cùng một hằng số. Số học hữu hạn thì khác: Fox dựa vào đó để bão hoà logit (theo paper).")
 add_pic(s, panel("theory_fp16"), 0.89, 1.8, 7.5, 3.5, "Khoảng cách giữa hai số fp16 liền kề theo độ lớn")
 formula_stack(s, [("f_shift", "Toán học (số chính xác)", 1.0), ("f_cast", "Số học hữu hạn (fp16)", 1.0)], w=7.5, y=5.35, gap=0.05)
@@ -576,7 +585,7 @@ text_card(s, 0.89, 4.7, 7.5, 2.2, [
 text_card(s, 8.65, 1.85, 3.8, 5.0, [
     "Với mỗi (l, h) thuộc H_R tại các bước quyết định: trừ hằng số lớn γ khỏi logit, rồi chiếu về dtype của mô hình",
     "Các head khác giữ nguyên; không huấn luyện lại",
-    "Lưu ý: softmax bất biến theo phép dịch khi tính chính xác; hiệu ứng dựa vào số học hữu hạn (slide 3.7)"], size=15)
+    "Lưu ý: softmax bất biến theo phép dịch khi tính chính xác; hiệu ứng dựa vào số học hữu hạn (slide 3.8)"], size=15)
 
 s = new_slide(EB4, "4.8 RQ2: cơ sở nhân quả của can thiệp",
               "Hai mục tiêu theo paper: triệt đường tắt (e^(x−γ) tiến tới machine epsilon, làm mịn biến thiên nhỏ mã hoá prior giả) và giữ neo cấu trúc (đỉnh attention đủ mạnh vẫn sống sót). Hình: một head rủi ro trước và sau can thiệp.")

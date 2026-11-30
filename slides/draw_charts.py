@@ -278,9 +278,37 @@ def causal_fox() -> Path:
     return _save(fig, "theory_causal_fox.png")
 
 
+def jsd_examples() -> Path:
+    """JSD between two next-token distributions: strong disagreement versus near agreement (natural logarithm)."""
+    import numpy as np
+    _theme()
+
+    def jsd(p, q):
+        p, q = np.array(p), np.array(q)
+        m = (p + q) / 2
+        kl = lambda a, b: float((a * np.log(a / b)).sum())
+        return 0.5 * kl(p, m) + 0.5 * kl(q, m)
+
+    cases = (("Bất đồng", [0.9, 0.1], [0.1, 0.9]), ("Đồng thuận", [0.6, 0.4], [0.5, 0.5]))
+    fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.6), dpi=250, sharey=True)
+    xs = np.arange(2)
+    for ax, (name, p_, q_) in zip(axes, cases):
+        b1 = ax.bar(xs - 0.2, p_, 0.4, color=BLUE, edgecolor=NAVY, label="$P_{obs}$")
+        b2 = ax.bar(xs + 0.2, q_, 0.4, color=ORANGE, edgecolor=NAVY, label="$P_{do}$")
+        for b in (b1, b2):
+            ax.bar_label(b, labels=[f"{v.get_height():.2f}".replace(".", ",") for v in b], padding=2, fontsize=13)
+        ax.set_xticks(xs, ["car", "bus"])
+        ax.set_ylim(0, 1.1)
+        ax.set_title(f"{name}: JSD = {jsd(p_, q_):.2f}".replace(".", ","), fontsize=17)
+    axes[0].set_ylabel("xác suất token")
+    axes[0].legend(frameon=False, loc="upper center", fontsize=14)
+    sns.despine()
+    return _save(fig, "theory_jsd.png")
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
-    for fn in (causal_fox, fig15, tokens, softmax_bars, attention_row, entropy_panels, causal_graphs, hallucination_sets, assumption_flow, fp16_spacing):
+    for fn in (jsd_examples, causal_fox, fig15, tokens, softmax_bars, attention_row, entropy_panels, causal_graphs, hallucination_sets, assumption_flow, fp16_spacing):
         print("wrote", fn().relative_to(REPO))
     return 0
 
