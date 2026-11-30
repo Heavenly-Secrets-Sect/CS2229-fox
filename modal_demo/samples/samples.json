@@ -1,0 +1,90 @@
+[
+ {
+  "id": "pope/adversarial/q0000032",
+  "image": "COCO_val2014_000000283412.jpg",
+  "question": "Is there a person in the image?",
+  "label": "no",
+  "recorded": {
+   "sampling": "yes",
+   "fox": "no",
+   "case": "fixed"
+  }
+ },
+ {
+  "id": "pope/adversarial/q0000046",
+  "image": "COCO_val2014_000000461331.jpg",
+  "question": "Is there a book in the image?",
+  "label": "no",
+  "recorded": {
+   "sampling": "yes",
+   "fox": "no",
+   "case": "fixed"
+  }
+ },
+ {
+  "id": "pope/adversarial/q0000052",
+  "image": "COCO_val2014_000000544456.jpg",
+  "question": "Is there a car in the image?",
+  "label": "no",
+  "recorded": {
+   "sampling": "yes",
+   "fox": "no",
+   "case": "fixed"
+  }
+ },
+ {
+  "id": "pope/adversarial/q0000078",
+  "image": "COCO_val2014_000000239444.jpg",
+  "question": "Is there a couch in the image?",
+  "label": "no",
+  "recorded": {
+   "sampling": "yes",
+   "fox": "no",
+   "case": "fixed"
+  }
+ },
+ {
+  "id": "pope/adversarial/q0000092",
+  "image": "COCO_val2014_000000300368.jpg",
+  "question": "Is there a cup in the image?",
+  "label": "no",
+  "recorded": {
+   "sampling": "yes",
+   "fox": "no",
+   "case": "fixed"
+  }
+ },
+ {
+  "id": "pope/adversarial/q0000098",
+  "image": "COCO_val2014_000000482476.jpg",
+  "question": "Is there a car in the image?",
+  "label": "no",
+  "recorded": {
+   "sampling": "yes",
+   "fox": "no",
+   "case": "fixed"
+  }
+ },
+ {
+  "id": "pope/adversarial/q0000002",
+  "image": "COCO_val2014_000000310196.jpg",
+  "question": "Is there a backpack in the image?",
+  "label": "no",
+  "recorded": {
+   "sampling": "no",
+   "fox": "no",
+   "case": "both"
+  }
+ },
+ {
+  "id": "pope/adversarial/q0000012",
+  "image": "COCO_val2014_000000210789.jpg",
+  "question": "Is there a handbag in the image?",
+  "label": "no",
+  "recorded": {
+   "sampling": "no",
+   "fox": "yes",
+   "case": "broken"
+  }
+ }
+]
