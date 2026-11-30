@@ -508,16 +508,6 @@ text_card(s, 0.89, 4.7, 11.56, 2.2, [
     "H_S (stable) bám bằng chứng thị giác; H_R (risky) tách khỏi thị giác, bám prior của system prompt, tạo đường tắt X_sys → H_R → Y_t",
     "Can thiệp do(H_R) cắt đường tắt; đầu ra cuối hoà phân phối quan sát P_obs và phân phối can thiệp P_do"], size=16)
 
-s = new_slide(EB3, "3.8 Số học hữu hạn và bão hoà logit",
-              "Máy tính lưu số với độ chính xác hữu hạn. Toán học: softmax không đổi khi trừ cùng một hằng số. Số học hữu hạn thì khác: Fox dựa vào đó để bão hoà logit (theo paper).")
-add_pic(s, panel("theory_fp16"), 0.89, 1.8, 7.5, 3.5, "Khoảng cách giữa hai số fp16 liền kề theo độ lớn")
-formula_stack(s, [("f_shift", "Toán học (số chính xác)", 1.0), ("f_cast", "Số học hữu hạn (fp16)", 1.0)], w=7.5, y=5.35, gap=0.05)
-text_card(s, 8.65, 1.85, 3.8, 5.0, [
-    "Máy tính lưu số thực với độ chính xác hữu hạn (fp16: khoảng ba chữ số có nghĩa)",
-    "Số càng lớn thì hai số biểu diễn được liền kề càng cách xa (ở mức 10⁴ là 8)",
-    "Về toán, trừ cùng một hằng số γ khỏi mọi logit không đổi softmax",
-    "Trong số học hữu hạn thì khác; paper dựa vào đó để bão hoà logit"], size=16)
-
 # =========================== 4. PHƯƠNG PHÁP FOX (chi tiết nhất) =========================================
 s = new_slide(EB4, "4.1 Ba câu hỏi nghiên cứu",
               "Toàn bộ phương pháp được dẫn dắt bởi ba câu hỏi: chẩn đoán, can thiệp, phối hợp. Mỗi câu hỏi kèm một insight và một công thức.")
@@ -585,7 +575,7 @@ text_card(s, 0.89, 4.7, 7.5, 2.2, [
 text_card(s, 8.65, 1.85, 3.8, 5.0, [
     "Với mỗi (l, h) thuộc H_R tại các bước quyết định: trừ hằng số lớn γ khỏi logit, rồi chiếu về dtype của mô hình",
     "Các head khác giữ nguyên; không huấn luyện lại",
-    "Lưu ý: softmax bất biến theo phép dịch khi tính chính xác; hiệu ứng dựa vào số học hữu hạn (slide 3.8)"], size=15)
+    "Lưu ý: softmax bất biến theo phép dịch khi tính chính xác; hiệu ứng dựa vào số học hữu hạn (phụ lục)"], size=15)
 
 s = new_slide(EB4, "4.8 RQ2: cơ sở nhân quả của can thiệp",
               "Hai mục tiêu theo paper: triệt đường tắt (e^(x−γ) tiến tới machine epsilon, làm mịn biến thiên nhỏ mã hoá prior giả) và giữ neo cấu trúc (đỉnh attention đủ mạnh vẫn sống sót). Hình: một head rủi ro trước và sau can thiệp.")
@@ -770,6 +760,18 @@ k = [0]
 def apx_fig(title, img, descr, cap, bullets, notes, fw=7.0, ours=None):
     k[0] += 1
     fig_slide(APPX_EB, f"A.{k[0]}  {title}", img, descr, cap, bullets, notes, ours=ours, fw=fw)
+
+
+k[0] += 1
+s = new_slide(APPX_EB, f"A.{k[0]}  Số học hữu hạn và bão hoà logit",
+              "Máy tính lưu số với độ chính xác hữu hạn. Toán học: softmax không đổi khi trừ cùng một hằng số. Số học hữu hạn thì khác: Fox dựa vào đó để bão hoà logit (theo paper).")
+add_pic(s, panel("theory_fp16"), 0.89, 1.8, 7.5, 3.5, "Khoảng cách giữa hai số fp16 liền kề theo độ lớn")
+formula_stack(s, [("f_shift", "Toán học (số chính xác)", 1.0), ("f_cast", "Số học hữu hạn (fp16)", 1.0)], w=7.5, y=5.35, gap=0.05)
+text_card(s, 8.65, 1.85, 3.8, 5.0, [
+    "Máy tính lưu số thực với độ chính xác hữu hạn (fp16: khoảng ba chữ số có nghĩa)",
+    "Số càng lớn thì hai số biểu diễn được liền kề càng cách xa (ở mức 10⁴ là 8)",
+    "Về toán, trừ cùng một hằng số γ khỏi mọi logit không đổi softmax",
+    "Trong số học hữu hạn thì khác; paper dựa vào đó để bão hoà logit"], size=16)
 
 
 apx_fig("Hai cửa sổ tính m_V,tail", figpath(12), "Phân bố m_V,tail với tail=32 và tail=1", "Nguồn: paper, Figure 12 (Appendix A.1)",
