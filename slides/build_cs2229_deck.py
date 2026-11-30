@@ -481,18 +481,15 @@ text_card(s, 8.15, 1.85, 4.3, 5.0, [
     "JSD đo hai phân phối khác nhau bao nhiêu (đối xứng; M = (P + Q)/2; nhỏ nghĩa là giống nhau)",
     "Fox dùng entropy để tìm head không bám ảnh, JSD để đo độ bất đồng giữa hai nhánh"], size=16)
 
-s = new_slide(EB3, "3.5 Mediator và do-operator",
-              "Mediator là biến trung gian. Quan sát chỉ lọc dữ liệu nên dễ lẫn tương quan. do ép biến về một giá trị và xoá các mũi tên đi vào nó, nên đo được ảnh hưởng nhân quả.")
-add_pic(s, panel("theory_causal"), 0.89, 1.85, 7.0, 2.6, "Đồ thị nhân quả X → M → Y, trước và sau do(M)")
-add_text(s, 0.89, 4.55, 7.0, 0.3, ["Quan sát (see)"], size=18, bold=True, color=BLUE, after=0)
-formula(s, "f_see", 0.89, 4.9, 7.0, scale=1.4, align="center")
-add_text(s, 0.89, 5.6, 7.0, 0.3, ["Can thiệp (do)"], size=18, bold=True, color=BLUE, after=0)
-formula(s, "f_do", 0.89, 5.95, 7.0, scale=1.4, align="center")
-text_card(s, 8.15, 1.85, 4.3, 5.0, [
-    "Mediator M: biến trung gian, ảnh hưởng của X đi qua M để tới Y",
-    "Quan sát: lọc các trường hợp có X = x, dễ lẫn tương quan",
-    "Can thiệp do: ép X = x và xoá các mũi tên đi vào X, nên chỉ còn ảnh hưởng nhân quả",
-    "Trong Fox: mediator là attention head, do(H_R) cắt đường tắt từ system prompt"], size=16)
+s = new_slide(EB3, "3.5 Quan sát và can thiệp trong Fox",
+              "Trong Fox, quan sát nghĩa là mô hình chạy bình thường, ra phân phối P_obs. Can thiệp do(H_R) nghĩa là ép các head rủi ro về nhiễu nền (bằng bão hoà logit) rồi chạy lại, ra phân phối P_do. Mỗi bước sinh đều tính cả hai. Mediator là attention head: thông tin từ system prompt và ảnh đi qua head để tới token đầu ra.")
+add_pic(s, panel("theory_causal_fox"), 0.89, 1.8, 7.3, 3.2, "Quan sát: đường tắt từ system prompt qua head rủi ro đang chạy. Can thiệp: ép head rủi ro về nhiễu nền")
+formula_stack(s, [("f_pobs", "", 1.4), ("f_pdo", "", 1.15)], x=0.89, y=5.0, w=7.3, gap=0.15)
+text_card(s, 8.45, 1.85, 4.0, 5.0, [
+    "Mediator: các attention head, nơi thông tin từ system prompt và ảnh đi qua để tới token đầu ra",
+    "Quan sát: mô hình chạy bình thường, mọi head hoạt động, ra P_obs",
+    "Can thiệp do(H_R): ép các head rủi ro về nhiễu nền, đường tắt từ system prompt bị cắt, ra P_do",
+    "Fox tính cả hai ở mỗi bước rồi hoà trộn"], size=17)
 
 s = new_slide(EB3, "3.6 Mô hình nhân quả của giải mã",
               "Các attention head tại các bước quyết định là mediator. H_S ổn định, bám thị giác; H_R rủi ro, bám prior của system prompt. do(H_R) cắt đường tắt; đầu ra hoà P_obs và P_do.")

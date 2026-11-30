@@ -240,9 +240,47 @@ def fp16_spacing() -> Path:
     return _save(fig, "theory_fp16.png")
 
 
+def causal_fox() -> Path:
+    """Fox's causal graph: observation (all heads run normally) versus do(H_R) (risky heads forced to background noise)."""
+    from matplotlib.patches import Circle
+    _theme()
+    RED = "#B3261E"
+    fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.6), dpi=250)
+    pos = {"sys": (1.3, 3.2), "vis": (1.3, 0.9), "HR": (5.0, 3.2), "HS": (5.0, 0.9), "Y": (8.7, 2.05)}
+    lab = {"sys": "$X_{sys}$", "vis": "$X_{vis}$", "HR": "$H_R$", "HS": "$H_S$", "Y": "$Y_t$"}
+    col = {"sys": "#FDE7C8", "vis": "#E4EBF8", "HR": "#F9D6D2", "HS": "#E4EBF8", "Y": "#E8F3EC"}
+    for ax, title, do in ((axes[0], "Quan sát: $P_{obs}$", False), (axes[1], "Can thiệp: $P_{do}$", True)):
+        ax.set_xlim(0, 10)
+        ax.set_ylim(0, 4.6)
+        ax.set_aspect("equal")
+        ax.axis("off")
+        ax.set_title(title, fontsize=19)
+        for k, (x, y) in pos.items():
+            fc = "#FFE9A8" if (do and k == "HR") else col[k]
+            ax.add_patch(Circle((x, y), 0.78, fc=fc, ec=(RED if k == "HR" else NAVY), lw=2.0 if k == "HR" else 1.6))
+            ax.text(x, y, lab[k], ha="center", va="center", fontsize=17)
+        def arrow(a, b, color=NAVY, lw=2.0):
+            (x0, y0), (x1, y1) = pos[a], pos[b]
+            dx, dy = x1 - x0, y1 - y0
+            n = (dx * dx + dy * dy) ** 0.5
+            ax.annotate("", xy=(x1 - 0.85 * dx / n, y1 - 0.85 * dy / n), xytext=(x0 + 0.85 * dx / n, y0 + 0.85 * dy / n),
+                        arrowprops=dict(arrowstyle="->", lw=lw, color=color))
+        arrow("vis", "HS")
+        arrow("HS", "Y")
+        arrow("HR", "Y", color=RED)
+        arrow("sys", "HR", color=RED)
+        if do:
+            ax.plot([2.95, 3.35], [3.45, 2.95], color=RED, lw=4)
+            ax.plot([3.35, 2.95], [3.45, 2.95], color=RED, lw=4)
+            ax.text(5.0, 4.25, "ép về nhiễu nền", ha="center", fontsize=14, color=RED)
+        else:
+            ax.text(5.0, 4.25, "đường tắt đang chạy", ha="center", fontsize=14, color=RED)
+    return _save(fig, "theory_causal_fox.png")
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
-    for fn in (fig15, tokens, softmax_bars, attention_row, entropy_panels, causal_graphs, hallucination_sets, assumption_flow, fp16_spacing):
+    for fn in (causal_fox, fig15, tokens, softmax_bars, attention_row, entropy_panels, causal_graphs, hallucination_sets, assumption_flow, fp16_spacing):
         print("wrote", fn().relative_to(REPO))
     return 0
 

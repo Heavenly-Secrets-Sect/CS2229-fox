@@ -73,6 +73,8 @@ FORMULAS: Dict[str, str] = {
     "f_softmax": r"\Large $\mathrm{Softmax}(\mathbf{z})_i=\dfrac{e^{z_i}}{\sum_j e^{z_j}}$",
     "f_entropy": r"\Large $\mathrm{Entropy}(p)=-\sum_{j} p_j\,\ln p_j,\qquad 0\le \mathrm{Entropy}(p)\le \ln N$",
     "f_jsd": r"\Large $\mathrm{JSD}(P\,\|\,Q)=\tfrac12\mathrm{KL}(P\,\|\,M)+\tfrac12\mathrm{KL}(Q\,\|\,M)$",
+    "f_pobs": r"\Large $P_{\obs}(y_t)=P\big(y_t\mid \X,\,y_{<t}\big)$",
+    "f_pdo": r"\Large $P_{\dop}(y_t)=P\big(y_t\mid \X,\,y_{<t},\,\mathrm{do}(H_R:=\text{noise})\big)$",
     "f_see": r"\Large $P\big(Y\mid X=x\big)$",
     "f_do": r"\Large $P\big(Y\mid \mathrm{do}(X=x)\big)$",
     # --- what the audit found (ours) -----------------------------------------------------------------------------
