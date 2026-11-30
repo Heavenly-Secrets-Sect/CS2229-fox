@@ -208,10 +208,8 @@ def caption(slide, x, y, w, text, size=15):
 
 
 def tint(paper, ours, tol):
-    if paper is None or ours is None:
-        return None
-    d = abs(ours - paper)
-    return GREEN if d <= tol else AMBER if d <= 3 * tol else RED
+    """No traffic-light colouring of the Ours cells: paper and Ours are shown side by side, the numbers speak."""
+    return None
 
 
 def fmt(v):
@@ -257,7 +255,7 @@ def pe_table(s, groups, rows, tol, y=1.95, first_w=2.6, size=15, row_h=0.42, nam
     return tbl
 
 
-LEG = "Nền ô Ours: xanh lệch ≤ dung sai, vàng ≤ 3 lần, đỏ hơn; “–”: paper hoặc nhóm không có số."
+LEG = "“–”: paper hoặc nhóm không có số."
 
 
 # --------------------------------------------------------------------------- #
@@ -654,7 +652,7 @@ text_card(s, 0.89, 5.6, 11.56, 1.3, [
 
 # =========================== 6. KẾT QUẢ THỰC NGHIỆM ======================================================
 s = new_slide(EB6, "6.1 Kết quả POPE trên LLaVA-1.5",
-              "Fox đạt Accuracy 81,93% ở Adversarial, split khó nhất. Mỗi ô: số của paper (xám) và số nhóm tự chạy lại (Ours). Nền ô cho biết mức lệch.")
+              "Fox đạt Accuracy 81,93% ở Adversarial, split khó nhất. Mỗi ô: số của paper (xám) và số nhóm tự chạy lại (Ours).")
 rows = [(P.LABEL[m] if m != "fox" else "Fox", [(P.T1[P.LLAVA][m][i], D1["table1"][P.LLAVA][m][i]) for i in range(3)]) for m in P.METHODS]
 pe_table(s, ["Random", "Popular", "Adversarial"], rows, 1.0, first_w=2.0, size=14, row_h=0.4, name="POPE LLaVA-1.5")
 text_card(s, 0.89, 5.7, 11.56, 1.25, [
@@ -667,7 +665,7 @@ rows = [(P.LABEL[m] if m != "fox" else "Fox", [(P.T2[P.LLAVA][m][i], D1["table2"
 pe_table(s, ["CHAIR_S", "CHAIR_I"], rows, 2.0, first_w=2.4, size=14, row_h=0.38, name="CHAIR LLaVA-1.5")
 text_card(s, 0.89, 5.7, 11.56, 1.25, [
     "Fox thấp nhất: CHAIR_S 46,40, CHAIR_I 12,90; CHAIR_I giảm 16,2% / 29,1% so với SID",
-    "Cả hai chỉ số cùng giảm. Ours: Fox − Sampling = −6,98 CHAIR_S (paper −11,20)"], size=16)
+    "Cả hai chỉ số cùng giảm. Mức tuyệt đối của CHAIR không so được: paper không nêu tập 500 ảnh COCO val2014 (bất khả thi tái lập)"], size=16)
 
 s = new_slide(EB6, "6.3 MME và đánh giá bằng GPT-4V",
               "MME: Fox tăng tổng điểm, nổi bật ở Position và Color (các chiều phụ thuộc bằng chứng). GPT-4V: Correctness và Detailedness đều tăng nên không phải mô tả né tránh.")
