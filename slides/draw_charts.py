@@ -59,6 +59,44 @@ def fig15() -> Path:
     return path
 
 
+def fig15_plain() -> Path:
+    """Figure 15(a) again, for the short deck: black text and a colour-blind-safe palette (Okabe-Ito).
+
+    Same three numbers the paper prints on its panel (Layer 2, Head 23): system reliance 84.05% -> 7.39%,
+    text reliance 4.73% -> 40.45%, visual-attention entropy 4.36 -> 2.76. Nothing is read off the heatmaps.
+    """
+    blue, orange, green, ink = "#0072B2", "#E69F00", "#009E73", "#000000"
+    rc = {"text.color": ink, "axes.labelcolor": ink, "xtick.color": ink, "ytick.color": ink, "axes.edgecolor": ink,
+          "font.size": 16}
+    with plt.rc_context(rc):
+        fig, (ax, ax2) = plt.subplots(1, 2, figsize=(9.0, 3.1), dpi=250, gridspec_kw={"width_ratios": [1.8, 1]})
+        x = [0, 1]
+        w = 0.36
+        sysb = ax.bar([v - w / 2 for v in x], [84.05, 7.39], w, color=blue, label="System prompt (phần trước ảnh)")
+        txtb = ax.bar([v + w / 2 for v in x], [4.73, 40.45], w, color=orange, label="Văn bản (câu hỏi + phần đã sinh)")
+        for bars in (sysb, txtb):
+            ax.bar_label(bars, labels=[f"{b.get_height():.2f}%".replace(".", ",") for b in bars], padding=3, fontsize=15)
+        ax.set_xticks(x, ["Trước can thiệp", "Sau can thiệp"])
+        ax.set_ylim(0, 100)
+        ax.set_ylabel("Phần attention (%)")
+        ax.set_title("Tỉ lệ attention vào system prompt và văn bản", fontsize=17)
+        ax.legend(frameon=False, loc="upper right", fontsize=14)
+        eb = ax2.bar(x, [4.36, 2.76], 0.55, color=green)
+        ax2.bar_label(eb, labels=["4,36", "2,76"], padding=3, fontsize=15)
+        ax2.set_xticks(x, ["Trước can thiệp", "Sau can thiệp"])
+        ax2.set_ylabel("thấp = tập trung hơn")
+        ax2.set_ylim(0, 5.2)
+        ax2.set_title("Entropy attention trên ảnh", fontsize=17)
+        for a in (ax, ax2):
+            a.spines[["top", "right"]].set_visible(False)
+            a.grid(False)
+        fig.tight_layout()
+        path = OUT / "fig_15_plain.png"
+        fig.savefig(path, facecolor="white")
+        plt.close(fig)
+    return path
+
+
 def _save(fig, name: str) -> Path:
     fig.tight_layout()
     path = OUT / name
@@ -313,7 +351,7 @@ def jsd_examples() -> Path:
 
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
-    for fn in (jsd_examples, causal_fox, fig15, tokens, softmax_bars, attention_row, entropy_panels, causal_graphs, hallucination_sets, assumption_flow, fp16_spacing):
+    for fn in (jsd_examples, causal_fox, fig15, fig15_plain, tokens, softmax_bars, attention_row, entropy_panels, causal_graphs, hallucination_sets, assumption_flow, fp16_spacing):
         print("wrote", fn().relative_to(REPO))
     return 0
 
