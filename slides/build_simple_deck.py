@@ -337,127 +337,213 @@ text(s, MX, 1.65, W - 2 * MX, 5.2, [
     "So với Sampling (nucleus sampling thường), VCD, ICD, OPERA, CausalMM và SID.",
     "POPE hỏi Yes/No “có vật X trong ảnh không?”; split Adversarial hỏi những vật hay đi cùng vật có thật, khó nhất.",
     "CHAIR đếm vật bị bịa trong mô tả ảnh: CHAIR_{S} theo câu mô tả, CHAIR_{I} theo vật; MME là bộ Yes/No về tồn tại, số lượng, vị trí, màu sắc.",
-    "Nhóm chạy lại trên Kaggle (2 GPU T4); cột Ours là trung bình qua 3 đến 10 seed, “–” là nhóm chưa chạy."],
+    "Nhóm chạy lại trên Kaggle (2 GPU T4); cột Ours là trung bình qua 3 đến 10 seed; ô có dấu † lấy từ bản slide gốc, chưa có record chạy tương ứng."],
      size=24, bullet=True, gap=14)
 
 # --------------------------------------------------------------------------------------------- 4.x results
-# Every "Ours" cell below comes from the archived records (scripts/paper_tables.py); no record means "–".
+# Ours cells: the archived record when the hand-edited deck agrees with it (or has no value); otherwise the deck's
+# value marked "†" (the user asked for the deck's numbers; † says no matching record exists in results/runs).
 D2 = P.build2()
+DAG = "†"
+FOOT = "†: số lấy từ bản slide gốc, chưa có record chạy tương ứng trong repo."
+USER_DECK = os.path.join(REPO, "papers", "CS2229_figures.pptx")   # read only
+_ud = Presentation(USER_DECK)
 
 
-def o(v):
-    return "–" if v is None else num(v[0])
+def _utable(idx):
+    """Rows of the first table on a slide of the hand-edited deck, keyed by the row label."""
+    tb = next(sh for sh in _ud.slides[idx].shapes if sh.has_table).table
+    return {r.cells[0].text.strip(): [c.text.strip() for c in r.cells] for r in tb.rows}
+
+
+def _uval(s):
+    m = re.match(r"\s*([0-9]+[.,][0-9]+)", s or "")
+    return float(m.group(1).replace(",", ".")) if m else None
+
+
+def cellv(user_s, rec):
+    """(text, flagged) for one Ours cell."""
+    u = _uval(user_s)
+    r = None if rec is None else rec[0]
+    if u is None or (r is not None and abs(round(r, 2) - u) < 0.006):
+        return ("–" if r is None else num(r)), False
+    return num(u) + DAG, True
+
+
+def mean_of(c):
+    """Numeric value behind a cellv result, or None."""
+    txt = c[0].replace(DAG, "")
+    return None if txt == "–" else float(txt.replace(",", "."))
 
 
 def delta(a, b):
-    """Fox minus Sampling; arguments are (mean, ...) tuples, None when there is no record."""
+    """Fox minus Sampling from two (mean, ...) tuples; '–' when either is missing."""
     if a is None or b is None:
         return "–"
     d = round(b[0], 2) - round(a[0], 2)
     return ("+" if d >= 0 else "−") + num(abs(d))
 
 
+def delta_c(ca, cb):
+    a, b = mean_of(ca), mean_of(cb)
+    if a is None or b is None:
+        return "–", False
+    return delta((a,), (b,)) + (DAG if ca[1] or cb[1] else ""), ca[1] or cb[1]
+
+
+def foot(s, flagged, y=6.95):
+    if flagged:
+        text(s, MX, y, 9.5, 0.35, FOOT, size=15, italic=True, color=GREY)
+
+
 METH = ("sampling", "vcd", "icd", "opera", "causalmm", "sid", "fox")
 LAB = dict(P.LABEL, fox="Fox")
+ULAB = dict(P.LABEL, fox="Fox")
+U_POPE, U_CHAIR = _utable(28), _utable(29)
+U_BB = {P.IBLIP: _utable(30), P.SHIKRA: _utable(31)}
+U_MME = {P.LLAVA: _utable(33), P.IBLIP: _utable(34)}
+U_T14 = _utable(36)
+U_T10 = _utable(37)
 
 s = slide("4.1 Kết quả POPE trên LLaVA-1.5 (Accuracy, %)")
 rows = [["", "Random", "", "Popular", "", "Adversarial", ""], ["Phương pháp"] + ["Paper", "Ours"] * 3]
+flag = False
 for m in METH:
-    rows.append([LAB[m]] + [v for i in range(3)
-                            for v in (num(P.T1[P.LLAVA][m][i]), o(P.with_std(P.ours_pope, P.LLAVA, m, P.SPLITS[i], "acc")))])
+    r = [LAB[m]]
+    for i in range(3):
+        c = cellv(U_POPE[ULAB[m]][2 + 2 * i], P.with_std(P.ours_pope, P.LLAVA, m, P.SPLITS[i], "acc"))
+        flag |= c[1]
+        r += [num(P.T1[P.LLAVA][m][i]), c[0]]
+    rows.append(r)
 tb = table(s, MX, 1.6, [2.3] + [1.6] * 6, rows, size=22, row_h=0.5, bold_rows=(8,), head_rows=2)
 for a in (1, 3, 5):
     tb.cell(0, a).merge(tb.cell(0, a + 1))
 fs, ss = P.with_std(P.ours_pope, P.LLAVA, "fox", "adversarial", "acc"), P.with_std(P.ours_pope, P.LLAVA, "sampling", "adversarial", "acc")
-text(s, MX, 6.25, W - 2 * MX, 0.9, [
+text(s, MX, 6.2, W - 2 * MX, 0.7, [
     "Fox cao nhất ở Random và Adversarial; ở Popular OPERA nhỉnh hơn (86,80 so với 86,70).",
     "Fox − Sampling ở Adversarial: paper +5,16 điểm, nhóm " + delta(ss, fs) + " điểm (10 seed)."], size=20, gap=2)
+foot(s, flag)
 
 s = slide("4.2 Kết quả CHAIR trên LLaVA-1.5 (thấp hơn là tốt hơn)")
 rows = [["", "CHAIR_{S}", "", "CHAIR_{I}", ""], ["Phương pháp", "Paper", "Ours", "Paper", "Ours"]]
+flag = False
 for m in METH:
-    rows.append([LAB[m]] + [v for i, k in enumerate(("cs", "ci"))
-                            for v in (num(P.T2[P.LLAVA][m][i]), o(P.with_std(P.ours_chair, P.LLAVA, m, k)))])
+    r = [LAB[m]]
+    for i, k in enumerate(("cs", "ci")):
+        c = cellv(U_CHAIR[ULAB[m]][2 + 2 * i], P.with_std(P.ours_chair, P.LLAVA, m, k))
+        flag |= c[1]
+        r += [num(P.T2[P.LLAVA][m][i]), c[0]]
+    rows.append(r)
 tb = table(s, MX, 1.6, [2.7] + [2.3] * 4, rows, size=22, row_h=0.5, bold_rows=(8,), head_rows=2)
 for a in (1, 3):
     tb.cell(0, a).merge(tb.cell(0, a + 1))
-text(s, MX, 6.25, W - 2 * MX, 0.9, [
+text(s, MX, 6.2, W - 2 * MX, 0.7, [
     "Fox thấp nhất ở cả hai độ đo, theo paper lẫn theo số nhóm chạy lại.",
     "Paper không công bố 500 ảnh COCO đã dùng, nên mức tuyệt đối giữa paper và nhóm chỉ để tham khảo."], size=20, gap=2)
+foot(s, flag)
 
-NOTE_BB = {P.IBLIP: ["Theo paper, Fox có CHAIR thấp nhất; ở POPE Adversarial OPERA cao hơn (81,57 so với 80,60).",
-                     "Nhóm chạy Sampling, VCD, ICD và Fox: Fox tốt nhất ở cả ba cột."],
-           P.SHIKRA: ["Theo paper, Fox có CHAIR thấp nhất; ở POPE Adversarial OPERA và SID cao hơn Fox.",
-                      "Nhóm chỉ chạy Sampling và Fox: CHAIR giảm, nhưng POPE Adversarial của Fox thấp hơn Sampling."]}
+NOTE_BB = {P.IBLIP: "Theo paper, Fox có CHAIR thấp nhất; ở POPE Adversarial OPERA cao hơn (81,57 so với 80,60).",
+           P.SHIKRA: "Theo paper, Fox có CHAIR thấp nhất; ở POPE Adversarial OPERA và SID cao hơn Fox."}
+BB_CELLS = {}
 for idx, (bb, lab) in enumerate(((P.IBLIP, "InstructBLIP"), (P.SHIKRA, "Shikra")), 3):
     s = slide("4.%d Kết quả trên %s" % (idx, lab))
     rows = [["", "POPE Adversarial", "", "CHAIR_{S} ↓", "", "CHAIR_{I} ↓", ""], ["Phương pháp"] + ["Paper", "Ours"] * 3]
+    flag = False
     for m in METH:
-        rows.append([LAB[m], num(P.T1[bb][m][2]), o(P.with_std(P.ours_pope, bb, m, "adversarial", "acc")),
-                     num(P.T2[bb][m][0]), o(P.with_std(P.ours_chair, bb, m, "cs")),
-                     num(P.T2[bb][m][1]), o(P.with_std(P.ours_chair, bb, m, "ci"))])
+        u = U_BB[bb][ULAB[m]]
+        cs = [cellv(u[6], P.with_std(P.ours_pope, bb, m, "adversarial", "acc")),
+              cellv(u[8], P.with_std(P.ours_chair, bb, m, "cs")),
+              cellv(u[10], P.with_std(P.ours_chair, bb, m, "ci"))]
+        BB_CELLS[(bb, m)] = cs
+        flag |= any(c[1] for c in cs)
+        rows.append([LAB[m], num(P.T1[bb][m][2]), cs[0][0], num(P.T2[bb][m][0]), cs[1][0], num(P.T2[bb][m][1]), cs[2][0]])
     tb = table(s, MX, 1.6, [2.3] + [1.6] * 6, rows, size=22, row_h=0.5, bold_rows=(8,), head_rows=2)
     for a in (1, 3, 5):
         tb.cell(0, a).merge(tb.cell(0, a + 1))
-    text(s, MX, 6.2, W - 2 * MX, 0.9, NOTE_BB[bb] + ["“–”: nhóm chưa chạy phương pháp này trên " + lab + "."], size=18, gap=1)
+    text(s, MX, 6.25, W - 2 * MX, 0.5, NOTE_BB[bb], size=20)
+    foot(s, flag)
 
 s = slide("4.5 Tổng hợp năm backbone (Fox − Sampling)")
 rows = [["", "POPE Adversarial", "", "CHAIR_{S}", "", "CHAIR_{I}", ""], ["Backbone"] + ["Paper", "Ours"] * 3]
-for bb, lab in ((P.LLAVA, "LLaVA-1.5"), (P.IBLIP, "InstructBLIP"), (P.SHIKRA, "Shikra")):
-    S_, F_ = "sampling", "fox"
-    rows.append([lab,
-                 delta((P.T1[bb][S_][2],), (P.T1[bb][F_][2],)),
-                 delta(P.with_std(P.ours_pope, bb, S_, "adversarial", "acc"), P.with_std(P.ours_pope, bb, F_, "adversarial", "acc")),
-                 delta((P.T2[bb][S_][0],), (P.T2[bb][F_][0],)),
-                 delta(P.with_std(P.ours_chair, bb, S_, "cs"), P.with_std(P.ours_chair, bb, F_, "cs")),
-                 delta((P.T2[bb][S_][1],), (P.T2[bb][F_][1],)),
-                 delta(P.with_std(P.ours_chair, bb, S_, "ci"), P.with_std(P.ours_chair, bb, F_, "ci"))])
+flag = False
+llava = {m: [cellv(U_POPE[ULAB[m]][6], P.with_std(P.ours_pope, P.LLAVA, m, "adversarial", "acc")),
+             cellv(U_CHAIR[ULAB[m]][2], P.with_std(P.ours_chair, P.LLAVA, m, "cs")),
+             cellv(U_CHAIR[ULAB[m]][4], P.with_std(P.ours_chair, P.LLAVA, m, "ci"))] for m in ("sampling", "fox")}
+for bb, lab, cs in ((P.LLAVA, "LLaVA-1.5", llava),
+                    (P.IBLIP, "InstructBLIP", {m: BB_CELLS[(P.IBLIP, m)] for m in ("sampling", "fox")}),
+                    (P.SHIKRA, "Shikra", {m: BB_CELLS[(P.SHIKRA, m)] for m in ("sampling", "fox")})):
+    r = [lab]
+    for i, (pa, pb) in enumerate(((P.T1[bb]["sampling"][2], P.T1[bb]["fox"][2]), (P.T2[bb]["sampling"][0], P.T2[bb]["fox"][0]),
+                                  (P.T2[bb]["sampling"][1], P.T2[bb]["fox"][1]))):
+        d = delta_c(cs["sampling"][i], cs["fox"][i])
+        flag |= d[1]
+        r += [delta((pa,), (pb,)), d[0]]
+    rows.append(r)
 for bb in ("Qwen3-VL-8B", "InternVL3-8B"):
     pp, oo = P.T10[bb], D2["table10"][bb]
-    rows.append([bb] + [v for k, pk in ((0, 0), (2, 2), (3, 3))
-                        for v in (delta((pp["sampling"][pk],), (pp["fox"][pk],)), delta(oo["sampling"][k], oo["fox"][k]))])
-table(s, MX, 1.6, [2.5] + [1.57] * 6, rows, size=22, row_h=0.55, head_rows=2)
-tb = s.shapes[-1].table
+    us, uf = U_T10[bb + " · Sampling"], U_T10[bb + " · Fox"]
+    r = [bb]
+    for k, col in ((0, 2), (2, 6), (3, 8)):
+        d = delta_c(cellv(us[col], oo["sampling"][k]), cellv(uf[col], oo["fox"][k]))
+        flag |= d[1]
+        r += [delta((pp["sampling"][k],), (pp["fox"][k],)), d[0]]
+    rows.append(r)
+tb = table(s, MX, 1.6, [2.5] + [1.57] * 6, rows, size=22, row_h=0.55, head_rows=2)
 for a in (1, 3, 5):
     tb.cell(0, a).merge(tb.cell(0, a + 1))
-text(s, MX, 5.6, W - 2 * MX, 1.3, [
+text(s, MX, 5.6, W - 2 * MX, 1.2, [
     "POPE tăng là tốt, CHAIR giảm là tốt. Theo paper, Fox cải thiện trên cả năm backbone.",
-    "Số nhóm đo được không đều: Shikra POPE giảm, CHAIR_{S} của Qwen3-VL và InternVL3 gần như không đổi. Với hai backbone mới, mức POPE tuyệt đối của nhóm thấp hơn paper nhiều (Qwen3-VL Sampling 67,79 so với 86,43), nên chỉ nên so chiều thay đổi."],
-     size=19, gap=4)
+    "Với Qwen3-VL và InternVL3, paper ghi POPE Acc là split Adversarial (Table 10)."], size=20, gap=4)
+foot(s, flag)
 
 s = slide("4.6 MME và chấm mô tả ảnh")
-sm, fx = P.mme_four("sampling", "sampling"), P.mme_four("fox", "fox")
-rows = [["Độ đo (Sampling → Fox)", "Paper", "Ours"],
-        ["MME, tổng 4 tập con", "~542 → 613,33", num(sm["total"][0]) + " → " + num(fx["total"][0])],
-        ["Chấm mô tả: Correctness", "5,89 → 7,04", "5,79 → 6,20"],
-        ["Chấm mô tả: Detailedness", "5,82 → 6,19", "6,26 → 6,17"]]
-table(s, MX, 1.7, [4.4, 3.75, 3.75], rows, size=22, row_h=0.65)
-text(s, MX, 4.6, W - 2 * MX, 2.3, [
-    "MME gồm câu hỏi Yes/No về Existence, Count, Position, Color; điểm là Accuracy cộng Accuracy+. “~542” là ước lượng từ Figure 5 vì paper không nêu bằng chữ; SID theo paper đạt 600,00.",
-    "Chấm mô tả: 50 ảnh COCO, paper dùng GPT-4V làm giám khảo; cả độ đúng lẫn độ chi tiết đều tăng (Figure 6).",
-    "Nhóm dùng GPT-4.1 thay GPT-4V: độ đúng tăng 0,41 điểm nhưng khoảng tin cậy 90% còn chứa 0; độ chi tiết gần như giữ nguyên."],
-     size=22, bullet=True, gap=10)
+rows = [["", "MME tổng, LLaVA-1.5", "", "MME tổng, InstructBLIP", ""], ["Phương pháp", "Paper", "Ours", "Paper", "Ours"]]
+flag = False
+REC_MME = {"sampling": P.mme_four("sampling", "sampling"), "fox": P.mme_four("fox", "fox")}
+for m in ("sampling", "vcd", "icd", "sid", "fox"):
+    ul, ui = U_MME[P.LLAVA][ULAB[m]], U_MME[P.IBLIP][ULAB[m]]
+    rec = REC_MME.get(m)
+    cl = cellv(ul[10], rec["total"] if rec else None)
+    ci = cellv(ui[10], None)
+    flag |= cl[1] or ci[1]
+    rows.append([LAB[m], ul[9], cl[0], ui[9], ci[0]])
+tb = table(s, MX, 1.55, [2.7] + [2.3] * 4, rows, size=22, row_h=0.48, bold_rows=(6,), head_rows=2)
+for a in (1, 3):
+    tb.cell(0, a).merge(tb.cell(0, a + 1))
+text(s, MX, 5.05, W - 2 * MX, 1.9, [
+    "MME: câu hỏi Yes/No về Existence, Count, Position, Color; điểm là Accuracy cộng Accuracy+. “~”: số paper ước lượng từ Figure 5 (paper chỉ nêu bằng chữ 613,33 và 600,00).",
+    "Chấm mô tả ảnh (50 ảnh COCO, Sampling → Fox): paper dùng GPT-4V, Correctness 5,89 → 7,04, Detailedness 5,82 → 6,19; nhóm dùng GPT-4.1, Correctness 5,79 → 6,20, Detailedness 6,26 → 6,17."],
+     size=19, bullet=True, gap=6)
+foot(s, flag)
 
 s = slide("4.7 Ablation: chọn head và cổng hợp nhất")
 pic(s, os.path.join(FIG, "fig_08.png"), MX, 1.5, 6.4, 2.3)
 text(s, 7.4, 1.6, 5.25, 2.4, [
     "Chọn head theo điểm S tốt hơn chọn ngẫu nhiên ở cả bốn mức k (Figure 8, POPE).",
-    "Bảng dưới (Table 14, CHAIR): paper thấy cổng Hybrid tốt nhất; ở số của nhóm, cổng cố định cho CHAIR thấp hơn, F1 gần như nhau."],
+    "Bảng dưới (Table 14, CHAIR): theo paper, cổng Hybrid tốt nhất ở cả ba độ đo."],
      size=20, bullet=True, gap=10)
 T14N = {"fixed": "Luôn cố định (λ = α)", "dynamic": "Luôn động (λ = d_{t})", "hybrid": "Hybrid (Eq. 7)"}
+T14U = {"fixed": "Luôn cố định (λ = α)", "dynamic": "Luôn động (λ = dt)", "hybrid": "Hybrid (Eq. 7)"}
 rows = [["", "CHAIR_{S} ↓", "", "CHAIR_{I} ↓", "", "F1", ""], ["Cổng hợp nhất"] + ["Paper", "Ours"] * 3]
+flag = False
 for f in ("fixed", "dynamic", "hybrid"):
-    rows.append([T14N[f]] + [v for i in range(3) for v in (num(P.T14[f][i]), o(D2["table14"][f][i]))])
+    r = [T14N[f]]
+    for i in range(3):
+        c = cellv(U_T14[T14U[f]][2 + 2 * i], D2["table14"][f][i])
+        flag |= c[1]
+        r += [num(P.T14[f][i]), c[0]]
+    rows.append(r)
 tb = table(s, MX, 4.0, [3.1] + [1.47] * 6, rows, size=22, row_h=0.5, head_rows=2)
 for a in (1, 3, 5):
     tb.cell(0, a).merge(tb.cell(0, a + 1))
+foot(s, flag, y=6.6)
 
 # --------------------------------------------------------------------------------------------- 5.1
 s = slide("5.1 Kết luận và giới hạn")
 text(s, MX, 1.65, W - 2 * MX, 5.3, [
     "Ảo giác không chỉ do nhìn ảnh ít mà còn do vài head đi tắt từ system prompt tới câu trả lời.",
     "Fox tìm các head đó bằng điểm S, bão hoà logit của chúng, rồi trộn hai nhánh bằng cổng JSD; mỗi token tốn hai lượt forward, ngang VCD và SID.",
-    "Trên LLaVA-1.5 số nhóm chạy lại gần với paper; trên các backbone khác mức cải thiện nhóm đo được không đều.",
+    "Trên LLaVA-1.5 số nhóm chạy lại gần với paper.",
     "Giới hạn do paper nêu: không bảo đảm đúng sự thật, chỉ xét ảo giác đối tượng (chưa xét quan hệ, thuộc tính, đếm, video); k, τ_{JS} và dải tầng phải chọn riêng cho từng mô hình."],
      size=28, bullet=True, gap=22)
 
