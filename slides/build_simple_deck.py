@@ -25,6 +25,7 @@ FIG = os.path.join(REPO, "papers", "figures")
 FML = os.path.join(REPO, "papers", "formulas")
 BLK = os.path.join(REPO, "papers", "formulas_black")
 OUT = os.path.join(REPO, "papers", "CS2229_simple.pptx")
+LOGO = os.path.join(REPO, "papers", "uit_logo.png")
 FONT = "Times New Roman"
 BLACK, GREY = RGBColor(0, 0, 0), RGBColor(0x55, 0x55, 0x55)
 W, H = 13.333, 7.5
@@ -79,6 +80,7 @@ def slide(title):
     text(s, MX, 0.45, W - 2 * MX, 0.9, title, size=38, bold=True)
     ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(MX), Inches(1.3), Inches(W - MX), Inches(1.3))
     ln.line.color.rgb, ln.line.width = BLACK, Pt(1.5)
+    text(s, W - MX - 1.0, H - 0.55, 1.0, 0.35, str(len(prs.slides)), size=16, color=GREY, align=PP_ALIGN.RIGHT)
     return s
 
 
@@ -146,14 +148,15 @@ def table(s, x, y, col_w, rows, size=22, row_h=0.62, bold_rows=(), header=True, 
             r = p.add_run()
             r.text = str(v)
             run_fmt(r, size, bold=(header and i < head_rows) or i in bold_rows)
-            for side in ("a:lnB",):
-                tcPr = c._tc.get_or_add_tcPr()
-                if (header and i == head_rows - 1) or i == len(rows) - 1:
-                    ln = tcPr.makeelement(qn(side), {"w": "19050"})
-                    sf = ln.makeelement(qn("a:solidFill"), {})
-                    sf.append(sf.makeelement(qn("a:srgbClr"), {"val": "000000"}))
-                    ln.append(sf)
-                    tcPr.append(ln)
+            tcPr = c._tc.get_or_add_tcPr()
+            thick = (header and i == head_rows - 1) or i == len(rows) - 1
+            for k, side in enumerate(("a:lnL", "a:lnR", "a:lnT", "a:lnB")):
+                w = 28575 if (side == "a:lnB" and thick) or (side == "a:lnT" and i == 0) else 12700
+                ln = tcPr.makeelement(qn(side), {"w": str(w)})
+                sf = ln.makeelement(qn("a:solidFill"), {})
+                sf.append(sf.makeelement(qn("a:srgbClr"), {"val": "000000"}))
+                ln.append(sf)
+                tcPr.insert(k, ln)  # borders precede the fill in the schema
     return t
 
 
@@ -176,14 +179,40 @@ def ours(o, d=2):
 
 # --------------------------------------------------------------------------------------------- 1. cover
 s = prs.slides.add_slide(BLANK)
-text(s, MX, 1.7, W - 2 * MX, 1.6, "Dismantling Pathological Shortcuts: Fox", size=46, bold=True, align=PP_ALIGN.CENTER)
-text(s, MX, 3.1, W - 2 * MX, 1.0, "Giảm ảo giác đối tượng của LVLM bằng cách chặn đường tắt ở system prompt",
-     size=30, align=PP_ALIGN.CENTER)
-text(s, MX, 4.6, W - 2 * MX, 1.4, ["Paper: ICML 2026 (PMLR v306)", "CS2229 – Thuật toán và lý thuyết máy học"],
-     size=26, align=PP_ALIGN.CENTER, gap=6)
+text(s, MX, 0.4, W - 2 * MX, 1.2, ["ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH", "TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN",
+                                   "KHOA KHOA HỌC MÁY TÍNH"], size=22, bold=True, align=PP_ALIGN.CENTER, gap=2)
+if os.path.exists(LOGO):
+    pic(s, LOGO, W / 2 - 0.8, 1.75, 1.6, 1.3)
+text(s, MX, 3.15, W - 2 * MX, 0.5, "ĐỒ ÁN MÔN HỌC  ·  CS2229 – THUẬT TOÁN VÀ LÝ THUYẾT MÁY HỌC", size=22, align=PP_ALIGN.CENTER)
+text(s, MX, 3.75, W - 2 * MX, 0.7, "FOX: DISMANTLING PATHOLOGICAL SHORTCUTS", size=32, bold=True, align=PP_ALIGN.CENTER)
+text(s, MX, 4.4, W - 2 * MX, 0.6, "Giảm ảo giác cho LVLM  ·  ICML 2026", size=28, bold=True, align=PP_ALIGN.CENTER)
+text(s, 2.6, 5.35, 8.4, 1.3, ["Giảng viên hướng dẫn:  TS. Lương Ngọc Hoàng",
+                             "Học viên thực hiện:  Nguyễn Tuấn Kiệt  ·  MSHV 26848106",
+                             "                                    Phan Hoàng Tuấn  ·  MSHV 26848249"], size=22, gap=4)
+text(s, MX, 6.8, W - 2 * MX, 0.4, "TP. Hồ Chí Minh, tháng 12/2026", size=20, align=PP_ALIGN.CENTER)
+
+# --------------------------------------------------------------------------------------------- 2. contents
+TOC = [("1  Vấn đề và động lực", [("1.1 Ảo giác đối tượng và giả định cũ", 3), ("1.2 Đường tắt ở system prompt", 4)]),
+       ("2  Phương pháp Fox", [("2.1 Ý tưởng tổng quan của Fox", 5), ("2.2 Bước 1: chẩn đoán head rủi ro", 6),
+                               ("2.3 Bước 2: bão hoà logit", 7), ("2.4 Bước 3: cổng JSD", 8)]),
+       ("3  Thiết lập thực nghiệm", [("3.1 Mô hình, baseline và độ đo", 9)]),
+       ("4  Kết quả thực nghiệm", [("4.1 Kết quả POPE", 10), ("4.2 Kết quả CHAIR", 11), ("4.3 MME và mô tả ảnh", 12),
+                                   ("4.4 Ablation", 13)]),
+       ("5  Kết luận", [("5.1 Kết luận và giới hạn", 14)])]
+s = slide("Nội dung")
+for col, groups in enumerate((TOC[:2], TOC[2:])):
+    x, y = MX + col * 6.3, 1.65
+    for head, items in groups:
+        text(s, x, y, 5.9, 0.5, head, size=28, bold=True)
+        y += 0.6
+        for label, pg in items:
+            text(s, x + 0.3, y, 5.0, 0.45, label, size=24)
+            text(s, x + 5.3, y, 0.6, 0.45, str(pg), size=24, align=PP_ALIGN.RIGHT)
+            y += 0.5
+        y += 0.25
 
 # --------------------------------------------------------------------------------------------- 2. problem
-s = slide("1. Vấn đề: ảo giác đối tượng")
+s = slide("1.1 Ảo giác đối tượng và giả định cũ")
 text(s, MX, 1.7, 6.0, 4.8, [
     "LVLM mô tả cả những vật không có trong ảnh.",
     "Cách làm phổ biến: tăng sự chú ý vào token ảnh, giả định ảo giác xảy ra khi mô hình “nhìn ít”.",
@@ -194,7 +223,7 @@ text(s, 7.0, 5.5, 5.65, 1.0, "Cường độ chú ý vào ảnh gần như giố
 source(s, "Hình: paper, Figure 1a")
 
 # --------------------------------------------------------------------------------------------- 3. shortcut
-s = slide("2. Phát hiện: đường tắt ở system prompt")
+s = slide("1.2 Phát hiện: đường tắt ở system prompt")
 pic(s, os.path.join(FIG, "panels", "fig_01b.png"), MX, 1.5, W - 2 * MX, 3.5)
 text(s, MX, 5.2, W - 2 * MX, 1.6, [
     "Phần lớn attention dồn vào vài token của system prompt (đỉnh đỏ), không phải token ảnh.",
@@ -203,7 +232,7 @@ text(s, MX, 5.2, W - 2 * MX, 1.6, [
 source(s, "Hình: paper, Figure 1b")
 
 # --------------------------------------------------------------------------------------------- 4. overview
-s = slide("3. Ý tưởng của Fox")
+s = slide("2.1 Ý tưởng tổng quan của Fox")
 pic(s, os.path.join(FIG, "fig_04.png"), 0.5, 1.5, W - 1.0, 3.3)
 text(s, MX, 4.95, W - 2 * MX, 1.8, [
     "Chẩn đoán: chọn các head đang dựa vào system prompt.",
@@ -213,7 +242,7 @@ text(s, MX, 4.95, W - 2 * MX, 1.8, [
 source(s, "Hình: paper, Figure 4")
 
 # --------------------------------------------------------------------------------------------- 5. diagnosis
-s = slide("4. Bước 1: chẩn đoán head rủi ro")
+s = slide("2.2 Bước 1: chẩn đoán head rủi ro")
 text(s, MX, 1.65, 6.2, 1.0, "Head nào dựa vào system prompt mà ít nhìn ảnh thì rủi ro cao.", size=26)
 pic(s, black_formula("f_S"), MX, 2.75, 6.2, 0.9)
 text(s, MX, 3.9, 6.2, 2.6, [
@@ -225,7 +254,7 @@ text(s, 7.2, 6.05, 5.45, 0.8, "Đường ROC: điểm S tách được câu ảo
 source(s, "Hình: paper, Figure 3")
 
 # --------------------------------------------------------------------------------------------- 6. intervention
-s = slide("5. Bước 2: can thiệp bằng bão hoà logit")
+s = slide("2.3 Bước 2: can thiệp bằng bão hoà logit")
 pic(s, black_formula("f_Atilde"), MX, 1.7, 7.4, 1.0)
 text(s, MX, 2.95, W - 2 * MX, 1.0, "Trừ hằng số γ rồi ép về độ chính xác thấp (fp16): các logit lớn bị gom về cùng mức.", size=26)
 y0 = 4.45
@@ -239,7 +268,7 @@ text(s, MX, 6.1, W - 2 * MX, 0.9, "Kết quả: đỉnh attention ở system pro
      size=24, italic=True)
 
 # --------------------------------------------------------------------------------------------- 7. gate
-s = slide("6. Bước 3: phối hợp hai nhánh bằng cổng JSD")
+s = slide("2.4 Bước 3: phối hợp hai nhánh bằng cổng JSD")
 text(s, MX, 1.6, W - 2 * MX, 0.9, "Hai phân phối: P_obs (giữ nguyên) và P_do (đã can thiệp). Đo mức xung đột:", size=26)
 pic(s, black_formula("f_dt"), MX, 2.4, 7.2, 1.0)
 text(s, 8.3, 2.7, 4.4, 0.9, "d_t: JSD cắt ngắn", size=24)
@@ -254,7 +283,7 @@ pic(s, black_formula("f_zfinal"), 3.2, 6.15, 6.0, 0.6)
 source(s, "Eq. 6–7 của paper; α = 2, τ_JS = 0,2 theo paper")
 
 # --------------------------------------------------------------------------------------------- 8. setup
-s = slide("7. Thiết lập thực nghiệm")
+s = slide("3.1 Mô hình, baseline và độ đo")
 text(s, MX, 1.65, W - 2 * MX, 5.0, [
     "Mô hình: LLaVA-1.5-7B (chính); InstructBLIP và Shikra (phụ lục).",
     "Baseline: Sampling, VCD, ICD, SID (và OPERA, CausalMM).",
@@ -264,7 +293,7 @@ text(s, MX, 1.65, W - 2 * MX, 5.0, [
     "Nhóm chạy lại trên Kaggle (2×T4): trung bình qua nhiều seed."], size=28, bullet=True, gap=16)
 
 # --------------------------------------------------------------------------------------------- 9. POPE
-s = slide("8. Kết quả POPE (LLaVA-1.5), Accuracy %")
+s = slide("4.1 Kết quả POPE (LLaVA-1.5), Accuracy %")
 METH = ("sampling", "vcd", "icd", "sid", "fox")
 rows = [["", "Random", "", "Popular", "", "Adversarial", ""], [""] + ["Paper", "Ours"] * 3]
 for m in METH:
@@ -281,7 +310,7 @@ text(s, MX, 6.2, W - 2 * MX, 0.8, [
 source(s, "Ours: trung bình qua 3 seed (Adversarial: 10 seed)")
 
 # --------------------------------------------------------------------------------------------- 10. CHAIR
-s = slide("9. Kết quả CHAIR (LLaVA-1.5), thấp hơn là tốt hơn")
+s = slide("4.2 Kết quả CHAIR (LLaVA-1.5), thấp là tốt")
 rows = [["", "CHAIR_S paper", "CHAIR_S ours", "CHAIR_I paper", "CHAIR_I ours"]]
 for m in METH:
     rows.append([P.LABEL[m]] + [v for i, k in enumerate(("cs", "ci"))
@@ -292,7 +321,7 @@ text(s, MX, 6.0, W - 2 * MX, 1.0, [
 source(s, "Mức tuyệt đối của CHAIR phụ thuộc tập 500 ảnh COCO; paper không nêu tập này")
 
 # --------------------------------------------------------------------------------------------- 11. MME + GPT-4V
-s = slide("10. MME và đánh giá mô tả ảnh")
+s = slide("4.3 MME và đánh giá mô tả ảnh")
 pic(s, os.path.join(FIG, "fig_05.png"), MX, 1.6, 6.3, 4.6)
 text(s, 7.3, 1.7, 5.4, 4.6, [
     "MME: Fox nâng tổng điểm LLaVA-1.5 lên 613,33 (SID: 600,00).",
@@ -301,7 +330,7 @@ text(s, 7.3, 1.7, 5.4, 4.6, [
 source(s, "Hình: paper, Figure 5. Nhóm dùng GPT-4.1 thay GPT-4V cho phần chấm mô tả")
 
 # --------------------------------------------------------------------------------------------- 12. ablation
-s = slide("11. Ablation: chọn head có chủ đích")
+s = slide("4.4 Ablation: chọn head có chủ đích")
 pic(s, os.path.join(FIG, "fig_08.png"), MX, 1.7, 7.0, 3.6)
 text(s, 8.0, 1.8, 4.7, 4.3, [
     "Chọn head theo điểm S tốt hơn chọn ngẫu nhiên ở mọi k.",
@@ -309,13 +338,13 @@ text(s, 8.0, 1.8, 4.7, 4.3, [
 source(s, "Hình: paper, Figure 8 (Δ so với chọn ngẫu nhiên)")
 
 # --------------------------------------------------------------------------------------------- 13. conclusion
-s = slide("12. Kết luận và giới hạn")
+s = slide("5.1 Kết luận và giới hạn")
 text(s, MX, 1.65, W - 2 * MX, 5.0, [
     "Ảo giác đến từ đường tắt ở system prompt, không phải thiếu chú ý vào ảnh.",
     "Fox: chẩn đoán head rủi ro, bão hoà logit, trộn hai nhánh bằng cổng JSD.",
     "Cải thiện POPE, CHAIR, MME mà không giảm độ chi tiết; nhóm tái lập được xu hướng.",
     "Giới hạn: mã phát hành khác paper ở vài siêu tham số; tốn thêm một nhánh giải mã; một số số liệu CHAIR không so được tuyệt đối."],
-     size=32, bullet=True, gap=22)
+     size=30, bullet=True, gap=16)
 
 # --------------------------------------------------------------------------------------------- 14. thanks
 s = prs.slides.add_slide(BLANK)

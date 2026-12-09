@@ -54,4 +54,4 @@ Giới hạn đã biết: số slide chính vẫn hơi sát 20 phút nếu giả
 
 ## Bản rút gọn (CS2229_simple.pptx)
 
-Thầy nhận xét bản dài nhồi quá nhiều kiến thức và trông như AI sinh ra; một người tự làm chỉ cần 10–15 slide. `slides/build_simple_deck.py` dựng bản 14 slide (nền trắng, chữ đen, Times New Roman, chữ to) vào `papers/CS2229_simple.pptx`: vấn đề, đường tắt, ý tưởng, ba bước của Fox, thiết lập, POPE, CHAIR, MME, ablation, kết luận. Hình lấy từ paper; hai sơ đồ (bão hoà logit, cổng JSD) vẽ bằng hình dạng gốc của PowerPoint. Các bản dài trong `papers/` không bị đụng tới.
+Thầy nhận xét bản dài nhồi quá nhiều kiến thức và trông như AI sinh ra; một người tự làm chỉ cần 10–15 slide. `slides/build_simple_deck.py` dựng bản 15 slide (nền trắng, chữ đen, Times New Roman, chữ to) vào `papers/CS2229_simple.pptx` (bìa có tên giảng viên và học viên, trang Nội dung có số trang, bảng có kẻ viền): vấn đề, đường tắt, ý tưởng, ba bước của Fox, thiết lập, POPE, CHAIR, MME, ablation, kết luận. Hình lấy từ paper; hai sơ đồ (bão hoà logit, cổng JSD) vẽ bằng hình dạng gốc của PowerPoint. Các bản dài trong `papers/` không bị đụng tới.
