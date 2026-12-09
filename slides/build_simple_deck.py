@@ -428,12 +428,12 @@ text(s, MX, 5.6, W - 2 * MX, 1.3, [
 s = slide("4.6 MME và chấm mô tả ảnh")
 sm, fx = P.mme_four("sampling", "sampling"), P.mme_four("fox", "fox")
 rows = [["Độ đo (Sampling → Fox)", "Paper", "Ours"],
-        ["MME, tổng 4 tập con", "→ 613,33 (SID 600,00)", num(sm["total"][0]) + " → " + num(fx["total"][0])],
+        ["MME, tổng 4 tập con", "~542 → 613,33", num(sm["total"][0]) + " → " + num(fx["total"][0])],
         ["Chấm mô tả: Correctness", "5,89 → 7,04", "5,79 → 6,20"],
         ["Chấm mô tả: Detailedness", "5,82 → 6,19", "6,26 → 6,17"]]
 table(s, MX, 1.7, [4.4, 3.75, 3.75], rows, size=22, row_h=0.65)
 text(s, MX, 4.6, W - 2 * MX, 2.3, [
-    "MME gồm câu hỏi Yes/No về Existence, Count, Position, Color; điểm là Accuracy cộng Accuracy+. Paper không nêu bằng chữ tổng điểm của Sampling.",
+    "MME gồm câu hỏi Yes/No về Existence, Count, Position, Color; điểm là Accuracy cộng Accuracy+. “~542” là ước lượng từ Figure 5 vì paper không nêu bằng chữ; SID theo paper đạt 600,00.",
     "Chấm mô tả: 50 ảnh COCO, paper dùng GPT-4V làm giám khảo; cả độ đúng lẫn độ chi tiết đều tăng (Figure 6).",
     "Nhóm dùng GPT-4.1 thay GPT-4V: độ đúng tăng 0,41 điểm nhưng khoảng tin cậy 90% còn chứa 0; độ chi tiết gần như giữ nguyên."],
      size=22, bullet=True, gap=10)
