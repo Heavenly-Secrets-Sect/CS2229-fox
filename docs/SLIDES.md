@@ -51,3 +51,7 @@ Phụ lục (không có trong mục lục): Figure 12, 13, 7, 19, 9, 10, Table 1
 | Hình 14, 16–18, 20–22; Table 1, 2 của InstructBLIP, Shikra | Lặp cấu trúc đã có ở LLaVA-1.5 |
 
 Giới hạn đã biết: số slide chính vẫn hơi sát 20 phút nếu giải thích kỹ Eq. 5 và Eq. 6–7. Nếu thiếu giờ, cắt trước: Hình 13, Hình 6.
+
+## Bản rút gọn (CS2229_simple.pptx)
+
+Thầy nhận xét bản dài nhồi quá nhiều kiến thức và trông như AI sinh ra; một người tự làm chỉ cần 10–15 slide. `slides/build_simple_deck.py` dựng bản 14 slide (nền trắng, chữ đen, Times New Roman, chữ to) vào `papers/CS2229_simple.pptx`: vấn đề, đường tắt, ý tưởng, ba bước của Fox, thiết lập, POPE, CHAIR, MME, ablation, kết luận. Hình lấy từ paper; hai sơ đồ (bão hoà logit, cổng JSD) vẽ bằng hình dạng gốc của PowerPoint. Các bản dài trong `papers/` không bị đụng tới.
