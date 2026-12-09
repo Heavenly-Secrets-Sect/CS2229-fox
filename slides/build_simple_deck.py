@@ -264,48 +264,49 @@ for seg, red in (("“The image features a small child sitting outside wearing a
     r = para.add_run()
     r.text = seg
     run_fmt(r, 21, italic=not red, color=RED if red else BLACK)
-text(s, 5.3, 5.6, 7.35, 1.0, "Phần đỏ là vật không có trong ảnh (cái cốc, túi xách): mô hình nói tên một vật không tồn tại, gọi là ảo giác đối tượng.",
-     size=22)
+text(s, 5.3, 5.6, 7.35, 1.0, "Phần đỏ: vật không có trong ảnh.",
+     size=28)
 text(s, MX, 6.75, 8.0, 0.4, "Ví dụ lấy từ Figure 20 của paper", size=16, italic=True, color=GREY)
 
 # --------------------------------------------------------------------------------------------- 1.2 assumption
 s = slide("1.2 Giả định cũ và phản chứng")
 text(s, MX, 1.75, 4.6, 4.6, [
-    "Nhiều phương pháp trước cho rằng mô hình nhìn ảnh quá ít, nên tìm cách tăng chú ý vào ảnh.",
-    "Paper đo lại thì thấy lượng chú ý vào ảnh ở câu đúng và câu bịa gần như ngang nhau.",
-    "Vậy “nhìn ít” không giải thích được ảo giác."], size=26, bullet=True, gap=18)
+    "Giả định cũ: ảo giác do nhìn ảnh quá ít.",
+    "Phản chứng: câu đúng và câu bịa nhìn ảnh ngang nhau.",
+    "“Nhìn ít” chưa đủ để giải thích."], size=26, bullet=True, gap=18)
 pic(s, os.path.join(FIG, "panels", "fig_01a.png"), 5.6, 1.65, 7.0, 4.6)
-text(s, 5.6, 6.3, 7.0, 0.5, "Figure 1a của paper: lượng chú ý vào ảnh, câu trung thực và câu ảo giác", size=18, italic=True,
+text(s, 5.6, 6.3, 7.0, 0.5, "Figure 1a của paper", size=18, italic=True,
      color=GREY, align=PP_ALIGN.CENTER)
 
 # --------------------------------------------------------------------------------------------- 1.2
 s = slide("1.3 Phát hiện: đường tắt ở system prompt")
 pic(s, os.path.join(FIG, "panels", "fig_01b.png"), MX, 1.5, W - 2 * MX, 3.7)
 text(s, MX, 5.35, W - 2 * MX, 1.5, [
-    "Ở một head rủi ro, đúng bước mô hình sắp nói tên vật, attention dồn thành đỉnh vào vài token của system prompt.",
-    "Tăng chú ý đều lên toàn ảnh (đường xanh lá) không dập được đỉnh này; Fox (nét đứt xanh dương) thì dập được."],
-     size=24, bullet=True, gap=6)
+    "Head rủi ro dồn attention vào system prompt.",
+    "Tăng chú ý toàn ảnh không dập được đỉnh này."],
+     size=28, bullet=True, gap=6)
 
 # --------------------------------------------------------------------------------------------- 2.1 overview
 s = slide("2.1 Tổng quan phương pháp Fox")
 pic(s, os.path.join(FIG, "fig_04.png"), 0.5, 1.45, W - 1.0, 3.4)
-text(s, MX, 4.9, W - 2 * MX, 0.5, "Fox coi các attention head là biến trung gian: can thiệp do(H_{R}) lên các head rủi ro để cắt đường tắt từ system prompt.",
+text(s, MX, 4.9, W - 2 * MX, 0.5, "Head là biến trung gian; Fox can thiệp do(H_{R}).",
      size=20, italic=True)
 for k, (head, body) in enumerate((
-        ("① Chẩn đoán (RQ1)", "Ở các bước quyết định, đo m_{sys} và H_{vis} để tìm các head rủi ro H_{R}"),
-        ("② Can thiệp (RQ2)", "Thực thi do(H_{R}) bằng bão hoà logit attention để cắt đường tắt"),
-        ("③ Hợp nhất (RQ3)", "Trộn P_{obs} và P_{do} bằng cổng JSD rồi lấy softmax để sinh token"))):
+        ("① Chẩn đoán (RQ1)", "Tìm head rủi ro H_{R} bằng m_{sys} và H_{vis}."),
+        ("② Can thiệp (RQ2)", "Bão hoà logit attention của H_{R}."),
+        ("③ Hợp nhất (RQ3)", "Trộn P_{obs} và P_{do} bằng cổng JSD."))):
     x = MX + k * 4.05
     text(s, x, 5.45, 3.85, 0.45, head, size=24, bold=True)
-    text(s, x, 5.95, 3.85, 1.0, body, size=21)
+    text(s, x, 5.95, 3.85, 1.0, body, size=24)
 
 # --------------------------------------------------------------------------------------------- 2.2
 s = slide("2.2 Bước 1: chẩn đoán head rủi ro")
 pic(s, black_formula("f_S"), MX, 1.65, 6.3, 0.85)
 text(s, MX, 2.8, 6.3, 3.9, [
-    "m_{sys}: phần attention dồn vào system prompt; H_{vis}: entropy của attention trên token ảnh, tức mức độ tản mát.",
-    "Head vừa dồn vào system prompt vừa nhìn ảnh tản mát thì S cao; không cần nhãn, tính lại ở mỗi bước sinh.",
-    "Mỗi tầng từ 2 đến 13, 45% số head có S cao nhất được đưa vào H_{R} để can thiệp."], size=22, bullet=True, gap=14)
+    "m_{sys}: attention vào system prompt.",
+    "H_{vis}: độ tản mát của attention trên ảnh.",
+    "Không cần nhãn, tính lại ở mỗi bước.",
+    "Can thiệp 45% head có S cao nhất mỗi tầng (tầng 2–13)."], size=26, bullet=True, gap=18)
 pic(s, cropped("fig_03a", 0.0, 0.0, 0.955, 0.93), 7.3, 1.6, 5.35, 4.5)
 text(s, 7.3, 6.15, 5.35, 0.6, "Figure 3a: ROC của điểm S, AUC = 0,818", size=18, italic=True,
      color=GREY, align=PP_ALIGN.CENTER)
@@ -314,11 +315,11 @@ text(s, 7.3, 6.15, 5.35, 0.6, "Figure 3a: ROC của điểm S, AUC = 0,818", siz
 s = slide("2.3 Bước 2: can thiệp bằng bão hoà logit")
 pic(s, black_formula("f_inter"), MX, 1.5, 8.0, 1.25)
 text(s, MX, 2.95, W - 2 * MX, 1.4, [
-    "Với số thực, softmax không đổi khi trừ cùng một hằng số, nên riêng phép trừ γ không làm gì.",
-    "Theo paper, tác dụng nằm ở bước làm tròn theo độ chính xác của mô hình (Π_{dtype}): các chênh lệch nhỏ mang thiên kiến ngôn ngữ bị xoá, chỉ đỉnh đủ mạnh còn lại."],
-     size=22, bullet=True, gap=6)
+    "Softmax bất biến khi trừ hằng số.",
+    "Tác dụng nằm ở bước làm tròn Π_{dtype}."],
+     size=26, bullet=True, gap=6)
 pic(s, os.path.join(FIG, "panels", "fig_15_plain.png"), MX, 4.1, W - 2 * MX, 2.65)
-text(s, MX, 6.75, W - 2 * MX - 1.2, 0.6, "Một head rủi ro (tầng 2, head 23) ở một mẫu, vẽ lại từ Figure 15a của paper. Hai cột không cộng thành 100%: phần còn lại là attention vào ảnh; entropy giảm nghĩa là attention trên ảnh chỉ còn vài đỉnh.",
+text(s, MX, 6.75, W - 2 * MX - 1.2, 0.6, "Một head rủi ro trước và sau can thiệp, vẽ lại từ Figure 15a; phần còn lại là attention vào ảnh.",
      size=15, italic=True, color=GREY)
 
 # --------------------------------------------------------------------------------------------- 2.4
@@ -328,20 +329,21 @@ pic(s, black_formula("f_dt"), MX, 2.55, 6.0, 0.72)
 pic(s, black_formula("f_lambda"), MX, 3.55, 4.2, 1.15)
 pic(s, black_formula("f_zfinal"), MX, 5.0, 6.0, 0.52)
 text(s, 7.1, 1.65, 5.55, 5.2, [
-    "Mỗi token chạy hai nhánh: P_{obs} (mô hình gốc) và P_{do} (có can thiệp do(H_{R})).",
-    "V_{t} chỉ giữ các token có P_{obs} đủ lớn (β = 0,1), để JSD không bị nhiễu bởi phần đuôi; d_{t} đo mức xung đột giữa hai nhánh.",
-    "Hai nhánh gần nhau (d_{t} < τ_{JS} = 0,2) thì khuếch đại nhánh can thiệp với λ_{t} = α = 2; lệch nhiều thì chỉ cộng một lượng nhỏ d_{t} để câu vẫn trôi chảy.",
-    "Token tiếp theo được lấy mẫu từ softmax của z_{final}."], size=22, bullet=True, gap=12)
+    "Hai nhánh: P_{obs} và P_{do}.",
+    "V_{t}: tập token ứng viên.",
+    "d_{t}: mức xung đột giữa hai nhánh.",
+    "Đồng thuận thì khuếch đại, xung đột thì cộng nhẹ.",
+    "α = 2, β = 0,1, τ_{JS} = 0,2."], size=26, bullet=True, gap=16)
 
 # --------------------------------------------------------------------------------------------- 3.1
 s = slide("3.1 Mô hình, baseline và độ đo")
 text(s, MX, 1.65, W - 2 * MX, 5.2, [
-    "Mô hình chính là LLaVA-1.5-7B; paper chạy thêm InstructBLIP, Shikra, Qwen3-VL-8B và InternVL3-8B.",
-    "So với Sampling (nucleus sampling thường), VCD, ICD, OPERA, CausalMM và SID.",
-    "POPE hỏi Yes/No “có vật X trong ảnh không?”; split Adversarial hỏi những vật hay đi cùng vật có thật, khó nhất.",
-    "CHAIR đếm vật bị bịa trong mô tả ảnh: CHAIR_{S} theo câu mô tả, CHAIR_{I} theo vật; MME là bộ Yes/No về tồn tại, số lượng, vị trí, màu sắc.",
-    "Nhóm chạy lại trên Kaggle (2 GPU T4); cột Ours là trung bình qua 3 đến 10 seed; ô có dấu † lấy từ bản slide gốc, chưa có record chạy tương ứng."],
-     size=24, bullet=True, gap=14)
+    "Backbone: LLaVA-1.5, InstructBLIP, Shikra, Qwen3-VL, InternVL3.",
+    "Baseline: Sampling, VCD, ICD, OPERA, CausalMM, SID.",
+    "Độ đo: POPE, CHAIR, MME, chấm mô tả bằng GPT-4V.",
+    "Ours: nhóm chạy lại trên Kaggle 2×T4, 3–10 seed.",
+    "†: số từ bản slide gốc, chưa có record."],
+     size=30, bullet=True, gap=22)
 
 # --------------------------------------------------------------------------------------------- 4.x results
 # Ours cells: the archived record when the hand-edited deck agrees with it (or has no value); otherwise the deck's
@@ -423,8 +425,8 @@ for a in (1, 3, 5):
     tb.cell(0, a).merge(tb.cell(0, a + 1))
 fs, ss = P.with_std(P.ours_pope, P.LLAVA, "fox", "adversarial", "acc"), P.with_std(P.ours_pope, P.LLAVA, "sampling", "adversarial", "acc")
 text(s, MX, 6.2, W - 2 * MX, 0.7, [
-    "Fox cao nhất ở Random và Adversarial; ở Popular OPERA nhỉnh hơn (86,80 so với 86,70).",
-    "Fox − Sampling ở Adversarial: paper +5,16 điểm, nhóm " + delta(ss, fs) + " điểm (10 seed)."], size=20, gap=2)
+    "Fox cao nhất ở Random và Adversarial.",
+    "Fox − Sampling (Adversarial): paper +5,16, nhóm " + delta(ss, fs) + "."], size=20, gap=2)
 foot(s, flag)
 
 s = slide("4.2 Kết quả CHAIR trên LLaVA-1.5 (thấp hơn là tốt hơn)")
@@ -441,12 +443,12 @@ tb = table(s, MX, 1.6, [2.7] + [2.3] * 4, rows, size=22, row_h=0.5, bold_rows=(8
 for a in (1, 3):
     tb.cell(0, a).merge(tb.cell(0, a + 1))
 text(s, MX, 6.2, W - 2 * MX, 0.7, [
-    "Fox thấp nhất ở cả hai độ đo, theo paper lẫn theo số nhóm chạy lại.",
-    "Paper không công bố 500 ảnh COCO đã dùng, nên mức tuyệt đối giữa paper và nhóm chỉ để tham khảo."], size=20, gap=2)
+    "Fox thấp nhất ở cả hai độ đo.",
+    "Tập 500 ảnh COCO của paper không được công bố."], size=20, gap=2)
 foot(s, flag)
 
-NOTE_BB = {P.IBLIP: "Theo paper, Fox có CHAIR thấp nhất; ở POPE Adversarial OPERA cao hơn (81,57 so với 80,60).",
-           P.SHIKRA: "Theo paper, Fox có CHAIR thấp nhất; ở POPE Adversarial OPERA và SID cao hơn Fox."}
+NOTE_BB = {P.IBLIP: "Paper: Fox thấp nhất về CHAIR, OPERA cao nhất ở POPE Adversarial.",
+           P.SHIKRA: "Paper: Fox thấp nhất về CHAIR, OPERA cao nhất ở POPE Adversarial."}
 BB_CELLS = {}
 for idx, (bb, lab) in enumerate(((P.IBLIP, "InstructBLIP"), (P.SHIKRA, "Shikra")), 3):
     s = slide("4.%d Kết quả trên %s" % (idx, lab))
@@ -495,8 +497,8 @@ tb = table(s, MX, 1.6, [2.5] + [1.57] * 6, rows, size=22, row_h=0.55, head_rows=
 for a in (1, 3, 5):
     tb.cell(0, a).merge(tb.cell(0, a + 1))
 text(s, MX, 5.6, W - 2 * MX, 1.2, [
-    "POPE tăng là tốt, CHAIR giảm là tốt. Theo paper, Fox cải thiện trên cả năm backbone.",
-    "Với Qwen3-VL và InternVL3, paper ghi POPE Acc là split Adversarial (Table 10)."], size=20, gap=4)
+    "POPE tăng, CHAIR giảm là tốt.",
+    "Paper: Fox cải thiện trên cả năm backbone."], size=20, gap=4)
 foot(s, flag)
 
 s = slide("4.6 MME và chấm mô tả ảnh")
@@ -514,17 +516,18 @@ tb = table(s, MX, 1.55, [2.7] + [2.3] * 4, rows, size=22, row_h=0.48, bold_rows=
 for a in (1, 3):
     tb.cell(0, a).merge(tb.cell(0, a + 1))
 text(s, MX, 5.05, W - 2 * MX, 1.9, [
-    "MME: câu hỏi Yes/No về Existence, Count, Position, Color; điểm là Accuracy cộng Accuracy+. “~”: số paper ước lượng từ Figure 5 (paper chỉ nêu bằng chữ 613,33 và 600,00).",
-    "Chấm mô tả ảnh (50 ảnh COCO, Sampling → Fox): paper dùng GPT-4V, Correctness 5,89 → 7,04, Detailedness 5,82 → 6,19; nhóm dùng GPT-4.1, Correctness 5,79 → 6,20, Detailedness 6,26 → 6,17."],
+    "“~”: ước lượng từ Figure 5.",
+    "Chấm mô tả, paper (GPT-4V): Correctness 5,89 → 7,04, Detailedness 5,82 → 6,19.",
+    "Chấm mô tả, nhóm (GPT-4.1): Correctness 5,79 → 6,20, Detailedness 6,26 → 6,17."],
      size=19, bullet=True, gap=6)
 foot(s, flag)
 
 s = slide("4.7 Ablation: chọn head và cổng hợp nhất")
 pic(s, os.path.join(FIG, "fig_08.png"), MX, 1.5, 6.4, 2.3)
 text(s, 7.4, 1.6, 5.25, 2.4, [
-    "Chọn head theo điểm S tốt hơn chọn ngẫu nhiên ở cả bốn mức k (Figure 8, POPE).",
-    "Bảng dưới (Table 14, CHAIR): theo paper, cổng Hybrid tốt nhất ở cả ba độ đo."],
-     size=20, bullet=True, gap=10)
+    "Chọn head theo S tốt hơn chọn ngẫu nhiên (Figure 8).",
+    "Paper: cổng Hybrid tốt nhất (Table 14)."],
+     size=24, bullet=True, gap=10)
 T14N = {"fixed": "Luôn cố định (λ = α)", "dynamic": "Luôn động (λ = d_{t})", "hybrid": "Hybrid (Eq. 7)"}
 T14U = {"fixed": "Luôn cố định (λ = α)", "dynamic": "Luôn động (λ = dt)", "hybrid": "Hybrid (Eq. 7)"}
 rows = [["", "CHAIR_{S} ↓", "", "CHAIR_{I} ↓", "", "F1", ""], ["Cổng hợp nhất"] + ["Paper", "Ours"] * 3]
@@ -544,11 +547,12 @@ foot(s, flag, y=6.6)
 # --------------------------------------------------------------------------------------------- 5.1
 s = slide("5.1 Kết luận và giới hạn")
 text(s, MX, 1.65, W - 2 * MX, 5.3, [
-    "Ảo giác không chỉ do nhìn ảnh ít mà còn do vài head đi tắt từ system prompt tới câu trả lời.",
-    "Fox tìm các head đó bằng điểm S, bão hoà logit của chúng, rồi trộn hai nhánh bằng cổng JSD; mỗi token tốn hai lượt forward, ngang VCD và SID.",
-    "Trên LLaVA-1.5 số nhóm chạy lại gần với paper.",
-    "Giới hạn do paper nêu: không bảo đảm đúng sự thật, chỉ xét ảo giác đối tượng (chưa xét quan hệ, thuộc tính, đếm, video); k, τ_{JS} và dải tầng phải chọn riêng cho từng mô hình."],
-     size=28, bullet=True, gap=22)
+    "Ảo giác không chỉ do nhìn ảnh ít.",
+    "Nguyên nhân: đường tắt qua system prompt.",
+    "Fox: chẩn đoán, bão hoà logit, cổng JSD.",
+    "Chi phí: hai lượt forward mỗi token.",
+    "Giới hạn: chỉ ảo giác đối tượng, siêu tham số theo từng mô hình."],
+     size=32, bullet=True, gap=22)
 
 # --------------------------------------------------------------------------------------------- thanks
 s = prs.slides.add_slide(BLANK)
@@ -558,8 +562,8 @@ text(s, MX, 3.0, W - 2 * MX, 1.2, "Cảm ơn thầy cô và các bạn đã lắ
 s = slide("A.1 Phụ lục: mô hình nhân quả của Fox")
 pic(s, os.path.join(FIG, "fig_02.png"), MX, 1.5, W - 2 * MX, 3.6)
 text(s, MX, 5.3, W - 2 * MX, 1.5, [
-    "Nhóm H_{S} bám vào ảnh, nhóm H_{R} đi tắt từ system prompt tới câu trả lời (Figure 2 của paper).",
-    "do(H_{R}) cho nhánh Y_{do}; nhánh gốc Y_{obs} giữ nguyên; hai nhánh được trộn thành Y_{final}."], size=22, bullet=True, gap=6)
+    "H_{S}: head bám ảnh; H_{R}: head đi tắt.",
+    "do(H_{R}) cho Y_{do}, trộn với Y_{obs} thành Y_{final}."], size=22, bullet=True, gap=6)
 
 prs.save(OUT)
 print("saved", OUT, len(prs.slides), "slides")

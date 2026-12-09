@@ -65,3 +65,5 @@ Bản 10/12 tối (15 slide + 4 phụ lục): rút theo vòng tranh luận thứ
 Bản 10/12 khuya (18 slide + 1 phụ lục): thêm 1.1 "Ảo giác đối tượng là gì" với ví dụ trong Figure 20 của paper (ảnh cắt từ hình, câu mô tả chép nguyên văn, phần bịa tô đỏ); theo yêu cầu, mọi bảng kết quả nằm trong phần 4 (POPE đủ ba split, CHAIR, InstructBLIP, Shikra, tổng hợp năm backbone, MME và chấm mô tả, ablation); phụ lục chỉ còn Figure 2.
 
 Theo yêu cầu (10/12), cột Ours của phần 4 lấy cả số trong slide 6.1–6.9 của `papers/CS2229_figures.pptx`: ô nào khớp record thì in số record; ô không có record hoặc khác record thì in số của bản slide gốc kèm "†", chân slide ghi "†: số lấy từ bản slide gốc, chưa có record chạy tương ứng trong repo". Bảng MME có thêm VCD, ICD, SID và cột InstructBLIP lấy từ bản slide gốc.
+
+Bản 10/12 (lần cuối trong ngày): mỗi ý trên slide còn một câu ngắn, chỉ nêu khái niệm (ví dụ "m_sys: attention vào system prompt"), phần giải thích để người thuyết trình nói; cỡ chữ các slide nhiều chữ tăng tương ứng.
