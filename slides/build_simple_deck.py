@@ -9,7 +9,6 @@ papers/CS2229_simple.pptx; the hand-edited decks in papers/ are never touched.
 import os
 import re
 import sys
-from io import BytesIO
 
 from PIL import Image
 from pptx import Presentation
@@ -28,10 +27,7 @@ FML = os.path.join(REPO, "papers", "formulas")
 BLK = os.path.join(REPO, "papers", "formulas_black")
 OUT = os.path.join(REPO, "papers", "CS2229_simple.pptx")
 LOGO = os.path.join(REPO, "papers", "uit_logo.png")
-#: The user's hand-edited long deck. Only READ here: its results slides (every paper table with the paper's and our
-#: numbers side by side) are carried over cell by cell and restyled; the file itself is never written.
-USER_DECK = os.path.join(REPO, "papers", "CS2229_figures.pptx")
-USER_RESULTS = range(28, 38)  # its slides 29-38, "6.1" ... "6.9"
+
 FONT = "Times New Roman"
 BLACK, GREY = RGBColor(0, 0, 0), RGBColor(0x55, 0x55, 0x55)
 W, H = 13.333, 7.5
@@ -193,100 +189,6 @@ def borders(c, i, n_rows, head_rows):
         tcPr.insert(k, ln)  # borders precede the fill in the schema
 
 
-def marked(paragraph):
-    """A source paragraph back to plain text with _{..} / ^{..} for its sub- and superscript runs."""
-    out = []
-    for r in paragraph.runs:
-        b = r._r.get_or_add_rPr().get("baseline")
-        if b and int(b) < 0:
-            out.append("_{%s}" % r.text)
-        elif b and int(b) > 0:
-            out.append("^{%s}" % r.text)
-        else:
-            out.append(r.text)
-    return "".join(out)
-
-
-def _pt(run, default):
-    return run.font.size.pt / SCALE if run is not None and run.font.size else default
-
-
-def port_table(s, src):
-    """Rebuild a table of the user's deck with its exact cell text, spans and geometry, in this deck's style."""
-    st = src.table
-    nr, nc = len(st.rows), len(st.columns)
-    head = 0
-    for i in range(nr):
-        fill = st.cell(i, 0)._tc.tcPr
-        if fill is not None and b"14224A" in fill.xml.encode():
-            head = i + 1
-        else:
-            break
-    t = s.shapes.add_table(nr, nc, src.left, src.top, src.width, src.height).table
-    tblPr = t._tbl.tblPr
-    for a in ("firstRow", "bandRow"):
-        tblPr.set(a, "0")
-    sid = tblPr.find(qn("a:tableStyleId"))
-    if sid is not None:
-        sid.text = "{2D5ABB26-0587-4C30-8999-92F81FD0307C}"
-    for j in range(nc):
-        t.columns[j].width = st.columns[j].width
-    for i in range(nr):
-        t.rows[i].height = st.rows[i].height
-    for i in range(nr):
-        for j in range(nc):
-            sc, c = st.cell(i, j), t.cell(i, j)
-            c.fill.background()
-            c.vertical_anchor = MSO_ANCHOR.MIDDLE
-            c.margin_left = c.margin_right = Inches(0.06)
-            borders(c, i, nr, head)
-            if sc.is_spanned:
-                continue
-            sp = sc.text_frame.paragraphs[0]
-            run = sp.runs[0] if sp.runs else None
-            p = c.text_frame.paragraphs[0]
-            p.alignment = sp.alignment if sp.alignment is not None else (PP_ALIGN.LEFT if j == 0 else PP_ALIGN.CENTER)
-            add_runs(p, marked(sp), _pt(run, 14), bold=i < head or bool(run is not None and run.font.bold))
-    for i in range(nr):
-        for j in range(nc):
-            sc = st.cell(i, j)
-            if sc.is_merge_origin:
-                t.cell(i, j).merge(t.cell(i + sc.span_height - 1, j + sc.span_width - 1))
-    return t
-
-
-def port_slide(src, title):
-    """One results slide of the user's deck: same tables, figures and notes, restyled (white, black, Times)."""
-    s = slide(title)
-    for sh in src.shapes:
-        top = sh.top / 914400
-        if top < 1.8 or top > 6.9:      # the old template's band, eyebrow, title and footer
-            continue
-        if sh.has_table:
-            port_table(s, sh)
-        elif sh.shape_type == 13:
-            pic_ = s.shapes.add_picture(BytesIO(sh.image.blob), sh.left, sh.top, sh.width, sh.height)
-            pic_.crop_left, pic_.crop_right, pic_.crop_top, pic_.crop_bottom = (
-                sh.crop_left, sh.crop_right, sh.crop_top, sh.crop_bottom)
-        elif sh.has_text_frame and sh.text_frame.text.strip():
-            tb = s.shapes.add_textbox(sh.left, sh.top, sh.width, sh.height)
-            tf = tb.text_frame
-            tf.word_wrap = True
-            tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
-            first = True
-            for sp in sh.text_frame.paragraphs:
-                if not sp.text.strip():
-                    continue
-                p = tf.paragraphs[0] if first else tf.add_paragraph()
-                first = False
-                bullet = sp._p.pPr is not None and sp._p.pPr.find(qn("a:buChar")) is not None
-                run = sp.runs[0] if sp.runs else None
-                p.space_after = Pt(4)
-                add_runs(p, ("•  " if bullet else "") + marked(sp), _pt(run, 15),
-                         italic=bool(run is not None and run.font.italic))
-    return s
-
-
 def cropped(name, l, t, r, b):
     """Trim a panel that still shows a sliver of its neighbour."""
     os.makedirs(BLK, exist_ok=True)
@@ -321,27 +223,23 @@ text(s, MX, 6.8, W - 2 * MX, 0.4, "TP. Hồ Chí Minh, tháng 12/2026", size=20,
 
 # --------------------------------------------------------------------------------------------- 2. contents
 TOC = [("1  Vấn đề và động lực", [("1.1 Ảo giác đối tượng và giả định cũ", 3), ("1.2 Đường tắt ở system prompt", 4)]),
-       ("2  Phương pháp Fox", [("2.1 Góc nhìn nhân quả", 5), ("2.2 Tổng quan phương pháp", 6),
-                               ("2.3 Bước 1: chẩn đoán head rủi ro", 7), ("2.4 Bước 2: bão hoà logit", 8),
-                               ("2.5 Bước 3: cổng xung đột JSD", 9)]),
-       ("3  Thiết lập thực nghiệm", [("3.1 Mô hình, baseline và độ đo", 10)]),
-       ("4  Kết quả thực nghiệm", [("4.1 POPE trên LLaVA-1.5", 11), ("4.2 CHAIR trên LLaVA-1.5", 12),
-                                   ("4.3 Kết quả trên InstructBLIP", 13), ("4.4 Kết quả trên Shikra", 14),
-                                   ("4.5 MME: đo cái gì và kết quả", 15), ("4.6 MME: số liệu", 16),
-                                   ("4.7 MME trên InstructBLIP", 17), ("4.8 Chấm mô tả ảnh bằng GPT-4V", 18),
-                                   ("4.9 Ablation: head và cổng hợp nhất", 19), ("4.10 Tổng quát hoá", 20)]),
-       ("5  Kết luận", [("5.1 Kết luận và giới hạn", 21)])]
+       ("2  Phương pháp Fox", [("2.1 Tổng quan phương pháp", 5), ("2.2 Bước 1: chẩn đoán head rủi ro", 6),
+                               ("2.3 Bước 2: bão hoà logit", 7), ("2.4 Bước 3: cổng xung đột JSD", 8)]),
+       ("3  Thiết lập thực nghiệm", [("3.1 Mô hình, baseline và độ đo", 9)]),
+       ("4  Kết quả thực nghiệm", [("4.1 Kết quả trên LLaVA-1.5", 10), ("4.2 Các backbone khác", 11),
+                                   ("4.3 MME và chấm mô tả ảnh", 12), ("4.4 Ablation", 13)]),
+       ("5  Kết luận", [("5.1 Kết luận và giới hạn", 14)])]
 s = slide("Nội dung")
-for col, groups in enumerate((TOC[:3], TOC[3:])):
-    x, y = MX + col * 6.2, 1.55
+for col, groups in enumerate((TOC[:2], TOC[2:])):
+    x, y = MX + col * 6.2, 1.65
     for head, items in groups:
-        text(s, x, y, 5.7, 0.5, head, size=26, bold=True)
-        y += 0.52
+        text(s, x, y, 5.7, 0.5, head, size=28, bold=True)
+        y += 0.6
         for label, pg in items:
-            text(s, x + 0.3, y, 4.8, 0.4, label, size=21)
-            text(s, x + 5.1, y, 0.6, 0.4, str(pg), size=21, align=PP_ALIGN.RIGHT)
-            y += 0.38
-        y += 0.2
+            text(s, x + 0.3, y, 4.8, 0.45, label, size=24)
+            text(s, x + 5.1, y, 0.6, 0.45, str(pg), size=24, align=PP_ALIGN.RIGHT)
+            y += 0.5
+        y += 0.25
 
 # --------------------------------------------------------------------------------------------- 1.1
 s = slide("1.1 Ảo giác đối tượng và giả định cũ")
@@ -361,28 +259,21 @@ text(s, MX, 5.35, W - 2 * MX, 1.5, [
     "Tăng chú ý đều lên toàn ảnh (đường xanh lá) không dập được đỉnh này; Fox (nét đứt xanh dương) thì dập được."],
      size=24, bullet=True, gap=6)
 
-# --------------------------------------------------------------------------------------------- 2.1
-s = slide("2.1 Góc nhìn nhân quả của Fox")
-pic(s, os.path.join(FIG, "fig_02.png"), MX, 1.5, W - 2 * MX, 3.6)
-text(s, MX, 5.25, W - 2 * MX, 1.7, [
-    "Paper coi các attention head là biến trung gian: nhóm H_{S} bám vào ảnh, nhóm H_{R} đi tắt từ system prompt tới câu trả lời.",
-    "Can thiệp do(H_{R}) cắt đường tắt và cho nhánh Y_{do}; nhánh gốc Y_{obs} vẫn giữ, hai nhánh được trộn thành Y_{final}.",
-    "Ba bước tiếp theo trả lời ba câu hỏi: tìm H_{R} ở đâu, can thiệp thế nào, trộn ra sao."], size=22, bullet=True, gap=6)
-
-# --------------------------------------------------------------------------------------------- 2.2 overview
-s = slide("2.2 Tổng quan phương pháp Fox")
-pic(s, os.path.join(FIG, "fig_04.png"), 0.5, 1.5, W - 1.0, 3.45)
+# --------------------------------------------------------------------------------------------- 2.1 overview
+s = slide("2.1 Tổng quan phương pháp Fox")
+pic(s, os.path.join(FIG, "fig_04.png"), 0.5, 1.45, W - 1.0, 3.4)
+text(s, MX, 4.9, W - 2 * MX, 0.5, "Fox coi các attention head là biến trung gian: can thiệp do(H_{R}) lên các head rủi ro để cắt đường tắt từ system prompt.",
+     size=20, italic=True)
 for k, (head, body) in enumerate((
         ("① Chẩn đoán (RQ1)", "Ở các bước quyết định, đo m_{sys} và H_{vis} để tìm các head rủi ro H_{R}"),
         ("② Can thiệp (RQ2)", "Thực thi do(H_{R}) bằng bão hoà logit attention để cắt đường tắt"),
         ("③ Hợp nhất (RQ3)", "Trộn P_{obs} và P_{do} bằng cổng JSD rồi lấy softmax để sinh token"))):
     x = MX + k * 4.05
-    text(s, x, 5.2, 3.85, 0.45, head, size=24, bold=True)
-    text(s, x, 5.7, 3.85, 1.2, body, size=21)
-text(s, MX, 6.95, 8.0, 0.35, "Figure 4 của paper", size=16, italic=True, color=GREY)
+    text(s, x, 5.45, 3.85, 0.45, head, size=24, bold=True)
+    text(s, x, 5.95, 3.85, 1.0, body, size=21)
 
-# --------------------------------------------------------------------------------------------- 2.3
-s = slide("2.3 Bước 1: chẩn đoán head rủi ro")
+# --------------------------------------------------------------------------------------------- 2.2
+s = slide("2.2 Bước 1: chẩn đoán head rủi ro")
 pic(s, black_formula("f_S"), MX, 1.65, 6.3, 0.85)
 text(s, MX, 2.8, 6.3, 3.9, [
     "m_{sys}: phần attention dồn vào system prompt; H_{vis}: entropy của attention trên token ảnh, tức mức độ tản mát.",
@@ -393,7 +284,7 @@ text(s, 7.3, 6.15, 5.35, 0.6, "Figure 3a: ROC của điểm S, AUC = 0,818", siz
      color=GREY, align=PP_ALIGN.CENTER)
 
 # --------------------------------------------------------------------------------------------- 2.3
-s = slide("2.4 Bước 2: can thiệp bằng bão hoà logit")
+s = slide("2.3 Bước 2: can thiệp bằng bão hoà logit")
 pic(s, black_formula("f_inter"), MX, 1.5, 8.0, 1.25)
 text(s, MX, 2.95, W - 2 * MX, 1.4, [
     "Với số thực, softmax không đổi khi trừ cùng một hằng số, nên riêng phép trừ γ không làm gì.",
@@ -403,8 +294,8 @@ pic(s, os.path.join(FIG, "panels", "fig_15_plain.png"), MX, 4.1, W - 2 * MX, 2.6
 text(s, MX, 6.75, W - 2 * MX - 1.2, 0.6, "Một head rủi ro (tầng 2, head 23) ở một mẫu, vẽ lại từ Figure 15a của paper. Hai cột không cộng thành 100%: phần còn lại là attention vào ảnh; entropy giảm nghĩa là attention trên ảnh chỉ còn vài đỉnh.",
      size=15, italic=True, color=GREY)
 
-# --------------------------------------------------------------------------------------------- 2.5
-s = slide("2.5 Bước 3: trộn hai nhánh bằng cổng xung đột JSD")
+# --------------------------------------------------------------------------------------------- 2.4
+s = slide("2.4 Bước 3: trộn hai nhánh bằng cổng xung đột JSD")
 pic(s, black_formula("f_Vt"), MX, 1.55, 8.4, 0.8)
 pic(s, black_formula("f_dt"), MX, 2.55, 8.4, 1.0)
 pic(s, black_formula("f_lambda"), MX, 3.75, 5.6, 1.5)
@@ -417,30 +308,136 @@ s = slide("3.1 Mô hình, baseline và độ đo")
 text(s, MX, 1.65, W - 2 * MX, 5.2, [
     "Mô hình chính là LLaVA-1.5-7B; paper chạy thêm InstructBLIP, Shikra, Qwen3-VL-8B và InternVL3-8B.",
     "So với Sampling (nucleus sampling thường), VCD, ICD, OPERA, CausalMM và SID.",
-    "POPE hỏi Yes/No “có vật X trong ảnh không?” trên ba split Random, Popular, Adversarial; Adversarial hỏi những vật hay đi cùng vật có thật.",
+    "POPE hỏi Yes/No “có vật X trong ảnh không?”; split Adversarial hỏi những vật hay đi cùng vật có thật, khó nhất.",
     "CHAIR đếm vật bị bịa trong mô tả ảnh: CHAIR_{S} theo câu mô tả, CHAIR_{I} theo vật; MME là bộ Yes/No về tồn tại, số lượng, vị trí, màu sắc.",
-    "Nhóm chạy lại các bảng trên Kaggle (2 GPU T4); cột Ours là trung bình ± độ lệch chuẩn qua 3 đến 10 seed."],
+    "Nhóm chạy lại trên Kaggle (2 GPU T4); cột Ours là trung bình qua 3 đến 10 seed, “–” là nhóm chưa chạy."],
      size=24, bullet=True, gap=14)
 
 # --------------------------------------------------------------------------------------------- 4.x results
-src_deck = Presentation(USER_DECK)
-for k, idx in enumerate(USER_RESULTS, 1):
-    src = src_deck.slides[idx]
-    old = next(sh for sh in src.shapes if sh.is_placeholder).text_frame.text.strip()
-    port_slide(src, "4.%d %s" % (k, re.sub(r"^\d+(\.\d+)?\s+", "", old)))
+# Every "Ours" cell below comes from the archived records (scripts/paper_tables.py); no record means "–".
+D2 = P.build2()
+
+
+def o(v):
+    return "–" if v is None else num(v[0])
+
+
+def delta(a, b):
+    """Fox minus Sampling; arguments are (mean, ...) tuples, None when there is no record."""
+    if a is None or b is None:
+        return "–"
+    d = round(b[0], 2) - round(a[0], 2)
+    return ("+" if d >= 0 else "−") + num(abs(d))
+
+
+METH = ("sampling", "vcd", "icd", "opera", "causalmm", "sid", "fox")
+LAB = dict(P.LABEL, fox="Fox")
+
+s = slide("4.1 Kết quả trên LLaVA-1.5")
+rows = [["", "POPE Adversarial (%)", "", "CHAIR_{S} ↓", "", "CHAIR_{I} ↓", ""], ["Phương pháp"] + ["Paper", "Ours"] * 3]
+for m in METH:
+    rows.append([LAB[m], num(P.T1[P.LLAVA][m][2]), o(P.with_std(P.ours_pope, P.LLAVA, m, "adversarial", "acc")),
+                 num(P.T2[P.LLAVA][m][0]), o(P.with_std(P.ours_chair, P.LLAVA, m, "cs")),
+                 num(P.T2[P.LLAVA][m][1]), o(P.with_std(P.ours_chair, P.LLAVA, m, "ci"))])
+tb = table(s, MX, 1.6, [2.3] + [1.6] * 6, rows, size=22, row_h=0.5, bold_rows=(8,), head_rows=2)
+for a in (1, 3, 5):
+    tb.cell(0, a).merge(tb.cell(0, a + 1))
+fs, ss = P.with_std(P.ours_pope, P.LLAVA, "fox", "adversarial", "acc"), P.with_std(P.ours_pope, P.LLAVA, "sampling", "adversarial", "acc")
+text(s, MX, 6.25, W - 2 * MX, 0.9, [
+    "Fox tốt nhất ở cả ba cột, theo paper lẫn theo số nhóm chạy lại.",
+    "Fox − Sampling ở Adversarial: paper +5,16 điểm, nhóm " + delta(ss, fs) + " điểm (10 seed)."], size=20, gap=2)
+
+s = slide("4.2 Fox trên các backbone khác (Fox − Sampling)")
+rows = [["", "POPE Adversarial", "", "CHAIR_{S}", "", "CHAIR_{I}", ""], ["Backbone"] + ["Paper", "Ours"] * 3]
+for bb, lab in ((P.LLAVA, "LLaVA-1.5"), (P.IBLIP, "InstructBLIP"), (P.SHIKRA, "Shikra")):
+    S_, F_ = "sampling", "fox"
+    rows.append([lab,
+                 delta((P.T1[bb][S_][2],), (P.T1[bb][F_][2],)),
+                 delta(P.with_std(P.ours_pope, bb, S_, "adversarial", "acc"), P.with_std(P.ours_pope, bb, F_, "adversarial", "acc")),
+                 delta((P.T2[bb][S_][0],), (P.T2[bb][F_][0],)),
+                 delta(P.with_std(P.ours_chair, bb, S_, "cs"), P.with_std(P.ours_chair, bb, F_, "cs")),
+                 delta((P.T2[bb][S_][1],), (P.T2[bb][F_][1],)),
+                 delta(P.with_std(P.ours_chair, bb, S_, "ci"), P.with_std(P.ours_chair, bb, F_, "ci"))])
+for bb in ("Qwen3-VL-8B", "InternVL3-8B"):
+    pp, oo = P.T10[bb], D2["table10"][bb]
+    rows.append([bb] + [v for k, pk in ((0, 0), (2, 2), (3, 3))
+                        for v in (delta((pp["sampling"][pk],), (pp["fox"][pk],)), delta(oo["sampling"][k], oo["fox"][k]))])
+table(s, MX, 1.6, [2.5] + [1.57] * 6, rows, size=22, row_h=0.55, head_rows=2)
+tb = s.shapes[-1].table
+for a in (1, 3, 5):
+    tb.cell(0, a).merge(tb.cell(0, a + 1))
+text(s, MX, 5.6, W - 2 * MX, 1.3, [
+    "POPE tăng là tốt, CHAIR giảm là tốt. Theo paper, Fox cải thiện trên cả năm backbone.",
+    "Số nhóm đo được không đều: Shikra POPE giảm, CHAIR_{S} của Qwen3-VL và InternVL3 gần như không đổi. Với hai backbone mới, mức POPE tuyệt đối của nhóm thấp hơn paper nhiều (Qwen3-VL Sampling 67,79 so với 86,43), nên chỉ nên so chiều thay đổi."],
+     size=19, gap=4)
+
+s = slide("4.3 MME và chấm mô tả ảnh")
+sm, fx = P.mme_four("sampling", "sampling"), P.mme_four("fox", "fox")
+rows = [["Độ đo (Sampling → Fox)", "Paper", "Ours"],
+        ["MME, tổng 4 tập con", "→ 613,33 (SID 600,00)", num(sm["total"][0]) + " → " + num(fx["total"][0])],
+        ["Chấm mô tả: Correctness", "5,89 → 7,04", "5,79 → 6,20"],
+        ["Chấm mô tả: Detailedness", "5,82 → 6,19", "6,26 → 6,17"]]
+table(s, MX, 1.7, [4.4, 3.75, 3.75], rows, size=22, row_h=0.65)
+text(s, MX, 4.6, W - 2 * MX, 2.3, [
+    "MME gồm câu hỏi Yes/No về Existence, Count, Position, Color; điểm là Accuracy cộng Accuracy+. Paper không nêu bằng chữ tổng điểm của Sampling.",
+    "Chấm mô tả: 50 ảnh COCO, paper dùng GPT-4V làm giám khảo; cả độ đúng lẫn độ chi tiết đều tăng (Figure 6).",
+    "Nhóm dùng GPT-4.1 thay GPT-4V: độ đúng tăng 0,41 điểm nhưng khoảng tin cậy 90% còn chứa 0; độ chi tiết gần như giữ nguyên."],
+     size=22, bullet=True, gap=10)
+
+s = slide("4.4 Ablation: chọn head và cổng hợp nhất")
+pic(s, os.path.join(FIG, "fig_08.png"), MX, 1.5, 6.4, 2.3)
+text(s, 7.4, 1.6, 5.25, 2.4, [
+    "Chọn head theo điểm S tốt hơn chọn ngẫu nhiên ở cả bốn mức k (Figure 8, POPE).",
+    "Bảng dưới (Table 14, CHAIR): paper thấy cổng Hybrid tốt nhất; ở số của nhóm, cổng cố định cho CHAIR thấp hơn, F1 gần như nhau."],
+     size=20, bullet=True, gap=10)
+T14N = {"fixed": "Luôn cố định (λ = α)", "dynamic": "Luôn động (λ = d_{t})", "hybrid": "Hybrid (Eq. 7)"}
+rows = [["", "CHAIR_{S} ↓", "", "CHAIR_{I} ↓", "", "F1", ""], ["Cổng hợp nhất"] + ["Paper", "Ours"] * 3]
+for f in ("fixed", "dynamic", "hybrid"):
+    rows.append([T14N[f]] + [v for i in range(3) for v in (num(P.T14[f][i]), o(D2["table14"][f][i]))])
+tb = table(s, MX, 4.0, [3.1] + [1.47] * 6, rows, size=22, row_h=0.5, head_rows=2)
+for a in (1, 3, 5):
+    tb.cell(0, a).merge(tb.cell(0, a + 1))
 
 # --------------------------------------------------------------------------------------------- 5.1
 s = slide("5.1 Kết luận và giới hạn")
 text(s, MX, 1.65, W - 2 * MX, 5.3, [
     "Ảo giác không chỉ do nhìn ảnh ít mà còn do vài head đi tắt từ system prompt tới câu trả lời.",
     "Fox tìm các head đó bằng điểm S, bão hoà logit của chúng, rồi trộn hai nhánh bằng cổng JSD; mỗi token tốn hai lượt forward, ngang VCD và SID.",
-    "Fox tốt nhất ở hầu hết các ô POPE, CHAIR, MME; số nhóm chạy lại trên LLaVA-1.5 gần với paper.",
+    "Trên LLaVA-1.5 số nhóm chạy lại gần với paper; trên các backbone khác mức cải thiện nhóm đo được không đều.",
     "Giới hạn do paper nêu: không bảo đảm đúng sự thật, chỉ xét ảo giác đối tượng (chưa xét quan hệ, thuộc tính, đếm, video); k, τ_{JS} và dải tầng phải chọn riêng cho từng mô hình."],
      size=28, bullet=True, gap=22)
 
-# --------------------------------------------------------------------------------------------- 14. thanks
+# --------------------------------------------------------------------------------------------- thanks
 s = prs.slides.add_slide(BLANK)
 text(s, MX, 3.0, W - 2 * MX, 1.2, "Cảm ơn thầy cô và các bạn đã lắng nghe", size=44, bold=True, align=PP_ALIGN.CENTER)
+
+# --------------------------------------------------------------------------------------------- appendix (not in the talk)
+s = slide("A.1 Phụ lục: mô hình nhân quả của Fox")
+pic(s, os.path.join(FIG, "fig_02.png"), MX, 1.5, W - 2 * MX, 3.6)
+text(s, MX, 5.3, W - 2 * MX, 1.5, [
+    "Nhóm H_{S} bám vào ảnh, nhóm H_{R} đi tắt từ system prompt tới câu trả lời (Figure 2 của paper).",
+    "do(H_{R}) cho nhánh Y_{do}; nhánh gốc Y_{obs} giữ nguyên; hai nhánh được trộn thành Y_{final}."], size=22, bullet=True, gap=6)
+
+s = slide("A.2 Phụ lục: POPE trên LLaVA-1.5, đủ ba split (%)")
+rows = [["", "Random", "", "Popular", "", "Adversarial", ""], ["Phương pháp"] + ["Paper", "Ours"] * 3]
+for m in METH:
+    rows.append([LAB[m]] + [v for i in range(3)
+                            for v in (num(P.T1[P.LLAVA][m][i]), o(P.with_std(P.ours_pope, P.LLAVA, m, P.SPLITS[i], "acc")))])
+tb = table(s, MX, 1.6, [2.3] + [1.6] * 6, rows, size=22, row_h=0.5, bold_rows=(8,), head_rows=2)
+for a in (1, 3, 5):
+    tb.cell(0, a).merge(tb.cell(0, a + 1))
+
+for idx, (bb, lab) in enumerate(((P.IBLIP, "InstructBLIP"), (P.SHIKRA, "Shikra")), 3):
+    s = slide("A.%d Phụ lục: %s, POPE Adversarial và CHAIR" % (idx, lab))
+    rows = [["", "POPE Adversarial", "", "CHAIR_{S} ↓", "", "CHAIR_{I} ↓", ""], ["Phương pháp"] + ["Paper", "Ours"] * 3]
+    for m in METH:
+        rows.append([LAB[m], num(P.T1[bb][m][2]), o(P.with_std(P.ours_pope, bb, m, "adversarial", "acc")),
+                     num(P.T2[bb][m][0]), o(P.with_std(P.ours_chair, bb, m, "cs")),
+                     num(P.T2[bb][m][1]), o(P.with_std(P.ours_chair, bb, m, "ci"))])
+    tb = table(s, MX, 1.6, [2.3] + [1.6] * 6, rows, size=22, row_h=0.5, bold_rows=(8,), head_rows=2)
+    for a in (1, 3, 5):
+        tb.cell(0, a).merge(tb.cell(0, a + 1))
+    text(s, MX, 6.3, W - 2 * MX, 0.5, "“–”: nhóm không có record cho phương pháp này trên " + lab + ".", size=18, italic=True, color=GREY)
 
 prs.save(OUT)
 print("saved", OUT, len(prs.slides), "slides")
