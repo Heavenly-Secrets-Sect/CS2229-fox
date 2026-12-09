@@ -328,7 +328,7 @@ pic(s, black_formula("f_dt"), MX, 2.55, 6.0, 0.72)
 pic(s, black_formula("f_lambda"), MX, 3.55, 4.2, 1.15)
 pic(s, black_formula("f_zfinal"), MX, 5.0, 6.0, 0.52)
 text(s, 7.1, 1.65, 5.55, 5.2, [
-    "Mỗi token chạy hai nhánh: P_{obs} (mô hình gốc) và P_{do} (có can thiệp do(H_{R}))."
+    "Mỗi token chạy hai nhánh: P_{obs} (mô hình gốc) và P_{do} (có can thiệp do(H_{R})).",
     "V_{t} chỉ giữ các token có P_{obs} đủ lớn (β = 0,1), để JSD không bị nhiễu bởi phần đuôi; d_{t} đo mức xung đột giữa hai nhánh.",
     "Hai nhánh gần nhau (d_{t} < τ_{JS} = 0,2) thì khuếch đại nhánh can thiệp với λ_{t} = α = 2; lệch nhiều thì chỉ cộng một lượng nhỏ d_{t} để câu vẫn trôi chảy.",
     "Token tiếp theo được lấy mẫu từ softmax của z_{final}."], size=22, bullet=True, gap=12)
