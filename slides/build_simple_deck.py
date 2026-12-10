@@ -292,9 +292,9 @@ pic(s, os.path.join(FIG, "fig_04.png"), 0.5, 1.45, W - 1.0, 3.4)
 text(s, MX, 4.9, W - 2 * MX, 0.5, "Head là biến trung gian; Fox can thiệp do(H_{R}).",
      size=20, italic=True)
 for k, (head, body) in enumerate((
-        ("① Chẩn đoán (RQ1)", "Tìm head rủi ro H_{R} bằng m_{sys} và H_{vis}."),
-        ("② Can thiệp (RQ2)", "Bão hoà logit attention của H_{R}."),
-        ("③ Hợp nhất (RQ3)", "Trộn P_{obs} và P_{do} bằng cổng JSD."))):
+        ("① Chẩn đoán (RQ1)", "Tìm các head rủi ro H_{R}."),
+        ("② Can thiệp (RQ2)", "Loại bỏ tác động của H_{R}."),
+        ("③ Hợp nhất (RQ3)", "Dung hoà P_{obs} và P_{do}."))):
     x = MX + k * 4.05
     text(s, x, 5.45, 3.85, 0.45, head, size=24, bold=True)
     text(s, x, 5.95, 3.85, 1.0, body, size=24)
