@@ -304,7 +304,7 @@ s = slide("2.2 Chẩn đoán head rủi ro")
 pic(s, black_formula("f_S"), MX, 1.65, 6.3, 0.85)
 text(s, MX, 2.8, 6.3, 3.9, [
     "m_{sys}: attention vào system prompt.",
-    "H_{vis}: độ tản mát của attention trên ảnh.",
+    "H_{vis}: độ bất định thị giác (entropy attention trên ảnh).",
     "Không giám sát, tính lại ở mỗi bước giải mã.",
     "Can thiệp 45% head có S cao nhất mỗi tầng (tầng 2–13)."], size=26, bullet=True, gap=18)
 pic(s, cropped("fig_03a", 0.0, 0.0, 0.955, 0.93), 7.3, 1.6, 5.35, 4.5)
