@@ -107,8 +107,8 @@ h2{font:600 18px/1.3 'Crimson Pro',Georgia,serif;margin:0 0 10px}
 .up label{cursor:pointer;display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--line);border-radius:8px;padding:8px 12px;color:var(--ink)}
 .up label:hover{border-color:var(--ring)}
 .up input{position:absolute;width:1px;height:1px;opacity:0}
-.stage{display:grid;grid-template-columns:200px 1fr;gap:16px;align-items:start}
-.pv{width:200px;height:200px;border-radius:10px;border:1px solid var(--line);background:var(--pri-soft);object-fit:cover;display:block}
+.stage{display:grid;grid-template-columns:180px 1fr;gap:16px;align-items:start}
+.pv{width:180px;height:180px;border-radius:10px;border:1px solid var(--line);background:var(--pri-soft);object-fit:cover;display:block}
 .field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
 .field label{font-size:13px;color:var(--mut)}
 input[type=text],input[type=number]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;transition:border-color .2s}
@@ -119,14 +119,17 @@ input:focus-visible{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px va
 .go:hover{opacity:.92}.go:focus-visible{outline:3px solid var(--ring);outline-offset:2px}.go:disabled{opacity:.55;cursor:progress}
 .truth{font-size:14px;color:var(--mut);margin-top:10px;min-height:22px}
 .truth b{color:var(--ink)}
-.res{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
-.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card);min-height:150px}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card)}
 .card.fox{border-color:var(--pri);background:linear-gradient(0deg,var(--card),var(--card)) padding-box}
 .card h3{margin:0;font:600 18px/1.2 'Crimson Pro',Georgia,serif;display:flex;justify-content:space-between;align-items:center}
 .tag{font:700 12px/1 'Atkinson Hyperlegible',sans-serif;padding:5px 8px;border-radius:999px;display:inline-flex;gap:4px;align-items:center}
 .tag.ok{background:var(--ok-soft);color:var(--ok)}.tag.bad{background:var(--bad-soft);color:var(--bad)}
-.ans{font-size:26px;font-weight:700;margin:10px 0 6px;min-height:34px;word-break:break-word}
-.ans.long{font-size:17px;font-weight:400}
+.ans{font-size:15.5px;line-height:1.6;margin:10px 0 8px;min-height:120px;max-height:290px;overflow:auto;word-break:break-word}
+.ans mark{background:var(--bad-soft);color:var(--bad);font-weight:700;padding:0 3px;border-radius:4px;text-decoration:underline wavy;text-underline-offset:3px}
+.ans .okobj{text-decoration:underline dotted var(--ok);text-underline-offset:3px}
+.legend{font-size:13px;color:var(--mut);margin-top:6px}
+.legend mark{background:var(--bad-soft);color:var(--bad);font-weight:700;padding:0 3px;border-radius:4px}
 .meta{font-size:13px;color:var(--mut)}
 .spin{width:18px;height:18px;border:3px solid var(--pri-soft);border-top-color:var(--pri);border-radius:50%;animation:sp 0.8s linear infinite;display:inline-block;vertical-align:-3px}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -138,43 +141,47 @@ footer{margin-top:14px;font-size:13px;color:var(--mut)}
 <div class="sub">Dismantling Pathological Shortcuts: A Causal Framework for Faithful LVLM Decoding (ICML 2026)</div></div>
 <div class="chips"><span class="chip">LLaVA-1.5-7B</span><span class="chip">GPU L4</span><span class="chip">Fox: tầng 2–15</span></div></header>
 <div class="grid">
-<section class="panel" aria-labelledby="h-s"><h2 id="h-s">Mẫu POPE-Adversarial có sẵn</h2>
+<section class="panel" aria-labelledby="h-s"><h2 id="h-s">Ảnh COCO có sẵn</h2>
 <div class="gal" id="g"></div>
 <div class="up"><label for="f"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Tải ảnh khác</label><input type="file" id="f" accept="image/*"><span id="fn">hoặc chọn một mẫu</span></div>
 </section>
 <section class="panel" aria-labelledby="h-c"><h2 id="h-c">So sánh cùng ảnh, cùng câu hỏi, cùng seed</h2>
 <div class="stage"><img id="pv" class="pv" alt="Ảnh đang chọn">
-<div><div class="field"><label for="q">Câu hỏi</label><input type="text" id="q" placeholder="Is there a book in the image?"></div>
-<div class="row"><div class="field"><label for="n">Token tối đa</label><input type="number" id="n" value="1" min="1" max="128"></div>
+<div><div class="field"><label for="q">Câu hỏi</label><input type="text" id="q" placeholder="Please describe this image in detail."></div>
+<div class="row"><div class="field"><label for="n">Token tối đa</label><input type="number" id="n" value="160" min="1" max="256"></div>
 <div class="field"><label for="seed">Seed</label><input type="number" id="seed" value="42"></div>
 <button class="go" id="go"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span id="gol">So sánh</span></button></div>
-<div class="truth" id="rec" aria-live="polite"></div></div></div>
+<div class="truth" id="gt"></div><div class="truth" id="rec" aria-live="polite"></div></div></div>
 <div class="res">
 <article class="card" aria-live="polite"><h3>Sampling <span id="v1"></span></h3><div class="ans" id="a1">–</div><div class="meta" id="m1">Nucleus sampling, p = 0,9</div></article>
 <article class="card fox" aria-live="polite"><h3>Fox <span id="v2"></span></h3><div class="ans" id="a2">–</div><div class="meta" id="m2">Chẩn đoán head, bão hoà logit, cổng JSD</div></article>
-</div></section></div>
+</div><div class="legend"><mark>tên vật</mark> = vật không có trong ảnh theo annotation COCO (cách chấm CHAIR)</div></section></div>
 <footer>Lần đầu sau khi máy nghỉ cần khoảng 1–2 phút để nạp mô hình. Kết quả trực tiếp trên L4 có thể khác vài token so với kết quả đã ghi trên Kaggle T4.</footer>
 </div>
 <script>
 let S=[],cur=null,blob=null,timer=null;const $=i=>document.getElementById(i);
 const OK='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
 const BAD='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
-const obj=q=>q.replace(/^Is there an? /i,'').replace(/ in the image[?]?$/i,'');
-fetch('samples').then(r=>r.json()).then(s=>{S=s;$('g').innerHTML=s.map((x,i)=>`<button class="th" id="t${i}" aria-pressed="false" onclick="pick(${i})"><img src="sample_img/${x.image}" alt="${x.question}"><span>${obj(x.question)}</span></button>`).join('');pick(0)});
-async function pick(i){const x=S[i];cur=x;document.querySelectorAll('.th').forEach(e=>e.setAttribute('aria-pressed','false'));$('t'+i).setAttribute('aria-pressed','true');
- blob=await (await fetch('sample_img/'+x.image)).blob();$('pv').src=URL.createObjectURL(blob);$('q').value=x.question;$('n').value=1;$('fn').textContent='hoặc chọn một mẫu';
- $('rec').innerHTML=`Đáp án đúng: <b>${x.label}</b> · Đã ghi trên Kaggle (seed 42): Sampling <b>${x.recorded.sampling}</b>, Fox <b>${x.recorded.fox}</b>`;reset();}
-function reset(){['a1','a2'].forEach(k=>{$(k).textContent='–';$(k).classList.remove('long')});['v1','v2'].forEach(k=>$(k).innerHTML='');$('m1').textContent='Nucleus sampling, p = 0,9';$('m2').textContent='Chẩn đoán head, bão hoà logit, cổng JSD';}
-$('f').onchange=e=>{blob=e.target.files[0];if(!blob)return;cur=null;$('pv').src=URL.createObjectURL(blob);$('fn').textContent=blob.name;$('rec').textContent='';document.querySelectorAll('.th').forEach(el=>el.setAttribute('aria-pressed','false'));reset();};
-function verdict(ans){if(!cur||+$('n').value>3)return '';const a=ans.trim().toLowerCase().replace(/[^a-z]/g,'');if(!a)return '';const ok=a.startsWith(cur.label);return `<span class="tag ${ok?'ok':'bad'}">${ok?OK+'Đúng':BAD+'Sai'}</span>`;}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uniq=a=>[...new Set(a)];
+fetch('samples').then(r=>r.json()).then(s=>{S=s;$('g').innerHTML=s.map((x,i)=>`<button class="th" id="t${i}" aria-pressed="false" onclick="pick(${i})"><img src="sample_img/${x.image}" alt="Ảnh COCO ${i+1}: ${x.gt_objects.join(', ')}"><span>Ảnh ${i+1}</span></button>`).join('');pick(0)});
+async function pick(i){const x=S[i];cur=x;$('go').disabled=true;document.querySelectorAll('.th').forEach(e=>e.setAttribute('aria-pressed','false'));$('t'+i).setAttribute('aria-pressed','true');
+ blob=await (await fetch('sample_img/'+x.image)).blob();$('pv').src=URL.createObjectURL(blob);$('go').disabled=false;$('q').value=x.question;$('n').value=160;$('fn').textContent='hoặc chọn một ảnh';
+ $('gt').innerHTML=`Vật có trong ảnh (COCO): <b>${x.gt_objects.join(', ')}</b>`;
+ const sh=uniq(x.recorded.sampling_hallucinated);
+ $('rec').innerHTML=`Lượt chạy đã ghi (Kaggle T4, seed 42): Sampling bịa <b>${sh.join(', ')||'không có'}</b>; Fox ${x.recorded.fox_hallucinated.length?'bịa <b>'+uniq(x.recorded.fox_hallucinated).join(', ')+'</b>':'<b>không bịa vật nào</b>'}`;reset();}
+function reset(){['a1','a2'].forEach(k=>$(k).textContent='–');['v1','v2'].forEach(k=>$(k).innerHTML='');$('m1').textContent='Nucleus sampling, p = 0,9';$('m2').textContent='Chẩn đoán head, bão hoà logit, cổng JSD';}
+$('f').onchange=e=>{blob=e.target.files[0];if(!blob)return;cur=null;$('pv').src=URL.createObjectURL(blob);$('fn').textContent=blob.name;$('gt').textContent='Ảnh tải lên không có annotation COCO nên không đánh dấu vật bịa.';$('rec').textContent='';document.querySelectorAll('.th').forEach(el=>el.setAttribute('aria-pressed','false'));reset();};
+function render(text,objs){let h='',p=0;for(const o of objs){h+=esc(text.slice(p,o.start));const w=esc(text.slice(o.start,o.end));h+=o.hallucinated?`<mark title="không có trong ảnh">${w}</mark>`:(o.hallucinated===false?`<span class="okobj">${w}</span>`:w);p=o.end;}return h+esc(text.slice(p));}
+function tag(objs){if(!cur)return '';const b=uniq(objs.filter(o=>o.hallucinated).map(o=>o.object));return b.length?`<span class="tag bad">${BAD}bịa ${b.length} vật</span>`:`<span class="tag ok">${OK}không bịa</span>`;}
 $('go').onclick=async()=>{if(!blob||!$('q').value){$('rec').textContent='Chọn ảnh và nhập câu hỏi trước.';return}
  $('go').disabled=true;reset();const t0=Date.now();const sp='<span class="spin" aria-hidden="true"></span>';
  $('a1').innerHTML=sp;$('a2').innerHTML=sp;timer=setInterval(()=>{$('gol').textContent='Đang chạy… '+Math.round((Date.now()-t0)/1000)+' s'},250);
- const fd=new FormData();fd.append('image',blob);fd.append('question',$('q').value);fd.append('max_new_tokens',$('n').value);fd.append('seed',$('seed').value);
- try{const r=await (await fetch('compare',{method:'POST',body:fd})).json();
-  for(const [k,v,t,m] of [['a1',r.sampling,'v1','m1'],['a2',r.fox,'v2','m2']]){$(k).textContent=v.text||'(rỗng)';$(k).classList.toggle('long',v.text.length>20);$(t).innerHTML=verdict(v.text);}
+ const fd=new FormData();fd.append('image',blob);fd.append('question',$('q').value);fd.append('max_new_tokens',$('n').value);fd.append('seed',$('seed').value);fd.append('sample',cur?cur.id:'');
+ try{const resp=await fetch('compare',{method:'POST',body:fd});if(!resp.ok)throw new Error('máy chủ trả lỗi '+resp.status+', hãy bấm lại');const r=await resp.json();
+  for(const [k,v,t] of [['a1',r.sampling,'v1'],['a2',r.fox,'v2']]){$(k).innerHTML=render(v.text||'(rỗng)',v.objects||[]);$(t).innerHTML=tag(v.objects||[]);}
   $('m1').textContent=`${r.sampling.n_tokens} token · nucleus sampling, p = 0,9`;
-  const tr=r.fox.trace||[];$('m2').textContent=`${r.fox.n_tokens} token`+(tr.length?` · bước đầu: d_t = ${tr[0].d_t.toFixed(3)}, λ_t = ${tr[0].lambda_t.toFixed(2)}`:'');
+  const tr=r.fox.trace||[];const mean=tr.length?tr.reduce((a,b)=>a+b.lambda_t,0)/tr.length:0;$('m2').textContent=`${r.fox.n_tokens} token`+(tr.length?` · λ_t trung bình ${mean.toFixed(2)}`:'');
  }catch(e){$('a1').textContent='lỗi';$('a2').textContent='lỗi';$('rec').textContent='Không gọi được máy chủ: '+e}
  clearInterval(timer);$('gol').textContent='So sánh';$('go').disabled=false;};
 </script></body></html>"""
@@ -188,6 +195,8 @@ def web():
 
     api = FastAPI()
     samples = Path("/root/samples")
+    by_id = {s["id"]: s for s in json.loads((samples / "samples.json").read_text())}
+    marker = ObjectMarker()
     demo = Demo()
 
     @api.get("/", response_class=HTMLResponse)
@@ -196,7 +205,7 @@ def web():
 
     @api.get("/samples")
     def list_samples():
-        return json.loads((samples / "samples.json").read_text())
+        return list(by_id.values())
 
     @api.get("/sample_img/{name}")
     def sample_img(name: str):
@@ -204,18 +213,55 @@ def web():
         return FileResponse(p) if p.exists() else JSONResponse({"error": "not found"}, status_code=404)
 
     @api.post("/compare")
-    async def compare(image: UploadFile = File(...), question: str = Form(...),
-                      max_new_tokens: int = Form(1), seed: int = Form(42)):
+    async def compare(image: UploadFile = File(...), question: str = Form(...), max_new_tokens: int = Form(160),
+                      seed: int = Form(42), sample: str = Form("")):
         data = await image.read()
-        return await demo.compare.remote.aio(data, question[:300], max(1, min(int(max_new_tokens), 128)), int(seed))
+        out = await demo.compare.remote.aio(data, question[:300], max(1, min(int(max_new_tokens), 256)), int(seed))
+        gt = by_id[sample]["gt_objects"] if sample in by_id else None
+        for arm in ("sampling", "fox"):
+            out[arm]["objects"] = marker.mark(out[arm]["text"], gt)
+        return out
 
     return api
 
 
+class ObjectMarker:
+    """CHAIR's object extraction (src/foxrepro/bench/chair.py) with character spans, for highlighting.
+
+    A mention is hallucinated when its COCO category is not in the image's ground truth (instance annotations plus
+    reference captions, stored per sample by build_samples.py). Without ground truth (an uploaded image) mentions are
+    listed but not judged.
+    """
+
+    def __init__(self):
+        import re
+        from foxrepro.bench import chair as C
+        groups, _, _ = C.load_synonyms(Path("/root/src/foxrepro/assets/chair_synonyms.txt"))
+        self.re, self.C = re, C
+        self.node = {s: g[0] for g in groups for s in g}
+        self.double = C._build_double_word_dict()
+
+    def mark(self, text, gt):
+        toks = [(m.start(), m.end(), self.C.singularize(m.group(0).lower())) for m in self.re.finditer(r"[A-Za-z]+", text)]
+        out, i = [], 0
+        while i < len(toks):
+            s, e, w = toks[i]
+            pair = f"{w} {toks[i + 1][2]}" if i + 1 < len(toks) else None
+            if pair in self.double:
+                w, e, i = self.double[pair], toks[i + 1][1], i + 2
+            else:
+                i += 1
+            node = self.node.get(w)
+            if node:
+                out.append({"start": s, "end": e, "object": node, "hallucinated": None if gt is None else node not in gt})
+        return out
+
+
 @app.local_entrypoint()
 def smoke():
-    """One recorded sample through the GPU path; prints both answers."""
+    """One recorded sample through the GPU path; prints both descriptions."""
     s = json.loads((REPO / "modal_demo/samples/samples.json").read_text())[0]
-    out = Demo().compare.remote((REPO / "modal_demo/samples" / s["image"]).read_bytes(), s["question"], 1, 42)
-    print(s["question"], "| label", s["label"], "| recorded", s["recorded"])
-    print("live sampling:", out["sampling"]["text"], "| live fox:", out["fox"]["text"])
+    out = Demo().compare.remote((REPO / "modal_demo/samples" / s["image"]).read_bytes(), s["question"], 160, 42)
+    print("ground truth:", s["gt_objects"])
+    print("live sampling:", out["sampling"]["text"])
+    print("live fox:", out["fox"]["text"])

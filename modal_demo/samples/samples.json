@@ -1,90 +1,176 @@
 [
  {
-  "id": "pope/adversarial/q0000032",
-  "image": "COCO_val2014_000000283412.jpg",
-  "question": "Is there a person in the image?",
-  "label": "no",
+  "id": "chair/val2014_500/000000191078",
+  "image": "COCO_val2014_000000191078.jpg",
+  "question": "Please describe this image in detail.",
+  "gt_objects": [
+   "banana",
+   "person"
+  ],
   "recorded": {
-   "sampling": "yes",
-   "fox": "no",
-   "case": "fixed"
+   "sampling": "In the image, there is an Asian man checking out a display of bananas at a fruit market. The bananas are arranged on a stand, with some hanging on strings, giving an impression of abundance and freshness. The man is in the process of examining the fruit, possibly deciding which ones to purchase.\n\nThe setting seems like a regular supermarket or produce area, with other items and containers present in the area. Some apples are visible on the left side of the image, while a few bowls and bottles can also be spotted. There are also a couple of cups and a spoon on a surface close to the fruit stand, possibly belonging to customers or employees.",
+   "fox": "The image depicts a man wearing glasses, standing in front of a fruit stand, reaching for a box of bananas. The bananas are hanging from a rope in a bunch, and the man is trying to grab one. There are several bunches of bananas in the scene, some of which are placed higher than others.\n\nThe man is wearing a white shirt and appears to be in a casual setting. The bananas are the primary focus of the image, with the man's actions emphasizing the act of selecting a specific bunch.",
+   "sampling_hallucinated": [
+    "bowl",
+    "apple",
+    "bowl",
+    "bottle",
+    "cup",
+    "spoon"
+   ],
+   "fox_hallucinated": []
   }
  },
  {
-  "id": "pope/adversarial/q0000046",
-  "image": "COCO_val2014_000000461331.jpg",
-  "question": "Is there a book in the image?",
-  "label": "no",
+  "id": "chair/val2014_500/000000108431",
+  "image": "COCO_val2014_000000108431.jpg",
+  "question": "Please describe this image in detail.",
+  "gt_objects": [
+   "bowl",
+   "chair",
+   "cup",
+   "dining table",
+   "laptop",
+   "scissors"
+  ],
   "recorded": {
-   "sampling": "yes",
-   "fox": "no",
-   "case": "fixed"
+   "sampling": "The image showcases a table with various items laid out on it. At the center, there is a laptop computer resting on the table. Around the laptop, there are a couple of cups, a small kettle, and a bowl placed on the table. \n\nIn addition, a pair of scissors is present on the table, along with a keyboard and a mouse. A cell phone is also resting on the table, slightly to the left of the laptop. Furthermore, there are two cakes situated near the edge of the table. A chair is positioned near the right side of the table.",
+   "fox": "The image shows a table with a laptop computer on it. The laptop is placed on the table, and a pair of scissors is located next to it. In addition to the laptop and scissors, there are two cups and a coffee pot on the table. One cup is positioned in front of the laptop, while the other cup is near the edge of the table. The coffee pot is situated near the center of the table. The scene appears to be a combination of a workspace and a dining area.",
+   "sampling_hallucinated": [
+    "keyboard",
+    "mouse",
+    "cell phone",
+    "cake"
+   ],
+   "fox_hallucinated": []
   }
  },
  {
-  "id": "pope/adversarial/q0000052",
-  "image": "COCO_val2014_000000544456.jpg",
-  "question": "Is there a car in the image?",
-  "label": "no",
+  "id": "chair/val2014_500/000000398076",
+  "image": "COCO_val2014_000000398076.jpg",
+  "question": "Please describe this image in detail.",
+  "gt_objects": [
+   "bed",
+   "book",
+   "laptop",
+   "person"
+  ],
   "recorded": {
-   "sampling": "yes",
-   "fox": "no",
-   "case": "fixed"
+   "sampling": "In the image, a woman is lying on a couch and pointing her finger at a book on a nearby table. She appears to be engaged in reading and potentially interacting with the content within the book.\n\nThe couch occupies most of the space in the scene, and a handbag is placed beside the woman, possibly on the floor. Another couch is visible in the background, adding to the relaxed atmosphere of the scene.",
+   "fox": "The image depicts a woman lying on a bed, pointing at something with her finger. She is pointing at a book that is placed on the bed, which is the main focus of the scene. The woman is lying down, and her hand is positioned to indicate the direction of the book. The scene is likely set in a cozy and comfortable environment, with the woman enjoying her leisure time.",
+   "sampling_hallucinated": [
+    "couch",
+    "dining table",
+    "couch",
+    "handbag",
+    "couch"
+   ],
+   "fox_hallucinated": []
   }
  },
  {
-  "id": "pope/adversarial/q0000078",
-  "image": "COCO_val2014_000000239444.jpg",
-  "question": "Is there a couch in the image?",
-  "label": "no",
+  "id": "chair/val2014_500/000000431954",
+  "image": "COCO_val2014_000000431954.jpg",
+  "question": "Please describe this image in detail.",
+  "gt_objects": [
+   "backpack",
+   "person",
+   "teddy bear"
+  ],
   "recorded": {
-   "sampling": "yes",
-   "fox": "no",
-   "case": "fixed"
+   "sampling": "In the image, a woman dressed as a superhero, such as Captain America or Star-Spangled Sparky, is holding a brown teddy bear. She is surrounded by a group of people, some of whom are also dressed up, suggesting that this might be a convention or event.\n\nThere are multiple chairs placed in the room, and multiple books are scattered across various surfaces. Some backpacks and handbags can be seen around the scene, indicating that the people present might have gathered for an event or simply explored the location.",
+   "fox": "The image features a young woman dressed as a superhero, likely a female Captain America, holding a teddy bear. The woman is wearing a blue and white outfit, which is reminiscent of the popular superhero. She is also holding a teddy bear in her arms, which is a unique and endearing accessory.\n\nIn the background, there are several other people, some of whom are carrying backpacks. The presence of multiple people in the scene suggests that the woman with the teddy bear is attending an event or gathering.",
+   "sampling_hallucinated": [
+    "chair",
+    "book",
+    "handbag"
+   ],
+   "fox_hallucinated": []
   }
  },
  {
-  "id": "pope/adversarial/q0000092",
-  "image": "COCO_val2014_000000300368.jpg",
-  "question": "Is there a cup in the image?",
-  "label": "no",
+  "id": "chair/val2014_500/000000085328",
+  "image": "COCO_val2014_000000085328.jpg",
+  "question": "Please describe this image in detail.",
+  "gt_objects": [
+   "bench",
+   "handbag",
+   "person",
+   "train"
+  ],
   "recorded": {
-   "sampling": "yes",
-   "fox": "no",
-   "case": "fixed"
+   "sampling": "The scene depicts a train station where multiple commuter trains are present, ready to load passengers. One train is parked near the platform, occupying most of the frame, while another smaller train can be seen further back in the scene.\n\nNumerous people are waiting on the platform, holding onto various items, such as suitcases, backpacks, and handbags, as they prepare to board the trains. Some of the people are closer to the front of the platform, while others can be seen near the middle and toward the back.\n\nTraffic lights are visible in the background, likely regulating the flow of traffic at the station.",
+   "fox": "The image features a train station with a large train on the tracks. The train is the main focus of the scene, and it has a green and yellow color scheme. There are several people standing on the platform, waiting for the train to come to a stop. In total, there are 13 people visible in the image, some of whom are standing close to the train while others are a bit further away.\n\nThe train appears to be a passenger train, and it is stopped at the station. The train's position on the tracks, along with the presence of the people waiting on the platform, suggests that this is a busy station with passengers boarding or disembarking from the train.",
+   "sampling_hallucinated": [
+    "suitcase",
+    "backpack",
+    "traffic light"
+   ],
+   "fox_hallucinated": []
   }
  },
  {
-  "id": "pope/adversarial/q0000098",
-  "image": "COCO_val2014_000000482476.jpg",
-  "question": "Is there a car in the image?",
-  "label": "no",
+  "id": "chair/val2014_500/000000183437",
+  "image": "COCO_val2014_000000183437.jpg",
+  "question": "Please describe this image in detail.",
+  "gt_objects": [
+   "elephant",
+   "person"
+  ],
   "recorded": {
-   "sampling": "yes",
-   "fox": "no",
-   "case": "fixed"
+   "sampling": "The image depicts a lively scene where a group of tourists are riding on the backs of two elephants. One woman is seated on the first elephant, while another woman and a young boy are sitting on the second elephant. There are several other people in the scene, some of whom are accompanying the tourists or possibly observing the event from a nearby location. \n\nVarious objects and furniture can be found around the area, including a dining table, a few chairs, and two cups placed nearby. The dining table is situated close to the first elephant, while the chairs are positioned around the table or nearby areas. The cups are located on the ground, possibly belonging to the people who are nearby.",
+   "fox": "The image captures a group of people riding on the back of an elephant, enjoying the ride. There are five people in total, with some of them sitting on top of the elephant and others standing or sitting on the sides. The elephant is carrying the group down a dirt road, with the people looking back at the camera.\n\nAmong the riders, there are three people who are more visible than the others. One of them is standing near the front of the elephant, another is sitting on the side, and the third is sitting in the back. The elephant is a prominent feature of the scene, taking up a large portion of the image.",
+   "sampling_hallucinated": [
+    "dining table",
+    "chair",
+    "cup",
+    "dining table",
+    "chair",
+    "dining table",
+    "cup"
+   ],
+   "fox_hallucinated": []
   }
  },
  {
-  "id": "pope/adversarial/q0000002",
-  "image": "COCO_val2014_000000310196.jpg",
-  "question": "Is there a backpack in the image?",
-  "label": "no",
+  "id": "chair/val2014_500/000000008934",
+  "image": "COCO_val2014_000000008934.jpg",
+  "question": "Please describe this image in detail.",
+  "gt_objects": [
+   "cell phone",
+   "dining table",
+   "laptop",
+   "person"
+  ],
   "recorded": {
-   "sampling": "no",
-   "fox": "no",
-   "case": "both"
+   "sampling": "The image depicts an open laptop computer sitting on a desk, accompanied by several peripherals. There is a keyboard and mouse positioned next to the laptop, while a separate keyboard and mouse are located further away. Near the laptop, two cell phones can be found on the desk, and two computer mice are visible as well. A headset is placed close to the laptop on the desk.",
+   "fox": "The image features a white MacBook Pro laptop sitting on a wooden table. The laptop is open and ready to use. A small USB stick is placed in front of the laptop, which can be used to transfer files or charge the device. A pair of headphones is also present on the table, indicating that the laptop might be used for listening to music, watching videos, or participating in video conferences.",
+   "sampling_hallucinated": [
+    "keyboard",
+    "mouse",
+    "keyboard",
+    "mouse",
+    "mouse"
+   ],
+   "fox_hallucinated": []
   }
  },
  {
-  "id": "pope/adversarial/q0000012",
-  "image": "COCO_val2014_000000210789.jpg",
-  "question": "Is there a handbag in the image?",
-  "label": "no",
+  "id": "chair/val2014_500/000000421676",
+  "image": "COCO_val2014_000000421676.jpg",
+  "question": "Please describe this image in detail.",
+  "gt_objects": [
+   "sink",
+   "toilet"
+  ],
   "recorded": {
-   "sampling": "no",
-   "fox": "yes",
-   "case": "broken"
+   "sampling": "The image shows a white toilet placed in a small bathroom next to a white sink and a shower. The bathroom has a tiled floor and walls, and there is a colorful floral shower curtain hanging in front of the bathtub. \n\nThe floor is decorated with small black and white tiles, and there is a wooden frame next to the toilet, which could be a chair. There is also a bottle placed near the shower area.",
+   "fox": "The image features a small, cozy bathroom with a white toilet and a sink. The sink is positioned on the left side of the room, while the toilet is situated on the right side. The toilet has a white lid, and the sink is white as well.\n\nIn the bathroom, there is a shower curtain that has a floral pattern on it. The shower curtain is covering the shower area, which is located on the left side of the room. Above the sink, there is a towel hanging on the right side of the room. The bathroom appears to be well-maintained and clean.",
+   "sampling_hallucinated": [
+    "chair",
+    "bottle"
+   ],
+   "fox_hallucinated": []
   }
  }
 ]

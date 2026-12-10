@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Pick the demo samples from the archived POPE-adversarial runs and fetch their COCO images.
+"""Pick the demo samples from the archived CHAIR runs and fetch their COCO images.
 
-Writes modal_demo/samples/samples.json and the .jpg files. Each entry records what OUR earlier run did on that
-exact question (LLaVA-1.5, seed 42, Kaggle T4, one-token POPE protocol): the Sampling answer, the Fox answer and the
-label, so the web demo can show the recorded result beside the live one.
+Each sample is an image where, in our own LLaVA-1.5 runs (Kaggle T4, nucleus sampling, same seed), plain sampling's
+description mentioned an object that is not in the image and Fox's description did not. "Not in the image" is the
+CHAIR verdict: the object is in neither the COCO instance annotations nor the five reference captions. The ground-truth
+object list goes into samples.json so the web page can mark hallucinated objects in live outputs the same way.
 
     PYTHONPATH=src python3 modal_demo/build_samples.py
 """
@@ -18,58 +19,62 @@ import paper_tables as P  # noqa: E402
 
 OUT = REPO / "modal_demo" / "samples"
 SEED = 42
-#: How many of each kind to show: Sampling wrong and Fox right (the point of the paper), both right, Fox wrong.
-N_FIXED, N_BOTH, N_BROKEN = 6, 1, 1
+N = 8
+PROMPT = "Please describe this image in detail."
 
 
-def pick(method: str, arm: str):
+def run(method: str):
     for r in P.results():
         p = r.prov
-        if (r.method == method and r.benchmark == "pope" and r.split == "adversarial" and r.decoding == "sampling"
-                and r.arm == arm and r.seed == SEED and p["prompt_template_id"] == "pope_v0_raw"
-                and p.get("wrapper_id", "released") == "released" and p["system_prompt_id"] == "llava_v1"
-                and "llava" in p["model_id"].lower() and r.met.get("complete") is not False and p["max_new_tokens"] == 1):
-            return r
-    raise SystemExit(f"no archived run for {method}/{arm}")
+        if (r.method == method and r.benchmark == "chair" and r.arm == method and r.decoding == "sampling"
+                and r.seed == SEED and p["prompt_template_id"] == "chair_v1" and p.get("wrapper_id", "released") == "released"
+                and p["system_prompt_id"] == "llava_v1" and "llava" in p["model_id"].lower()):
+            texts = {}
+            for line in open(REPO / "results" / "runs" / Path(p["run_file"]).name, encoding="utf-8"):
+                d = json.loads(line)
+                texts[d["sample_id"]] = d["output"]
+            return {o["sample_id"]: o for o in r.outcomes}, texts
+    raise SystemExit(f"no archived CHAIR run for {method}")
+
+
+def as_list(v):
+    return json.loads(v.replace("'", '"')) if isinstance(v, str) else list(v)
 
 
 def main() -> int:
-    S, F = pick("sampling", "sampling"), pick("fox", "fox")
-    so = {o["sample_id"]: o for o in S.outcomes}
-    fo = {o["sample_id"]: o for o in F.outcomes}
-    qs = {}
-    for line in open(REPO / "src/foxrepro/assets/pope/coco_pope_adversarial.json"):
-        d = json.loads(line)
-        qs["pope/adversarial/q%07d" % d["question_id"]] = d
-    groups = {"fixed": [], "both": [], "broken": []}
-    for k, q in qs.items():
-        if k not in so or k not in fo or q["label"] != "no":
+    (so, st), (fo, ft) = run("sampling"), run("fox")
+    cand = []
+    for sid, s in so.items():
+        f = fo.get(sid)
+        if not f or sid not in st or sid not in ft:
             continue
-        a, b = so[k]["correct"], fo[k]["correct"]
-        key = "fixed" if (a, b) == (0, 1) else "broken" if (a, b) == (1, 0) else "both" if (a, b) == (1, 1) else None
-        if key:
-            groups[key].append(k)
+        sh, fh = set(as_list(s["hallucinated"])), set(as_list(f["hallucinated"]))
+        if sh and not fh and len(st[sid]) < 900:
+            cand.append((len(sh), -len(st[sid]), sid, sorted(sh)))
+    cand.sort(reverse=True)
     chosen, seen = [], set()
-    for key, n in (("fixed", N_FIXED), ("both", N_BOTH), ("broken", N_BROKEN)):
-        for k in groups[key]:
-            if len([c for c in chosen if c[0] == key]) >= n:
-                break
-            if qs[k]["image"] in seen:
-                continue
-            seen.add(qs[k]["image"])
-            chosen.append((key, k))
+    for _, _, sid, sh in cand:
+        if sh[0] in seen:          # vary the hallucinated object across samples
+            continue
+        seen.add(sh[0])
+        chosen.append(sid)
+        if len(chosen) == N:
+            break
     OUT.mkdir(parents=True, exist_ok=True)
+    for old in OUT.glob("*.jpg"):
+        old.unlink()
     items = []
-    for key, k in chosen:
-        q = qs[k]
-        img = q["image"]
-        dst = OUT / img
-        if not dst.exists():
-            urllib.request.urlretrieve("http://images.cocodataset.org/val2014/" + img, dst)
-        items.append({"id": k, "image": img, "question": q["text"], "label": q["label"],
-                      "recorded": {"sampling": so[k]["pred"], "fox": fo[k]["pred"], "case": key}})
+    for sid in chosen:
+        iid = int(so[sid]["image_id"])
+        img = "COCO_val2014_%012d.jpg" % iid
+        urllib.request.urlretrieve("http://images.cocodataset.org/val2014/" + img, OUT / img)
+        items.append({"id": sid, "image": img, "question": PROMPT, "gt_objects": as_list(so[sid]["gt_objects"]),
+                      "recorded": {"sampling": st[sid], "fox": ft[sid],
+                                   "sampling_hallucinated": as_list(so[sid]["hallucinated"]),
+                                   "fox_hallucinated": as_list(fo[sid]["hallucinated"])}})
     (OUT / "samples.json").write_text(json.dumps(items, ensure_ascii=False, indent=1))
-    print(len(items), "samples", [i["recorded"]["case"] for i in items])
+    for it in items:
+        print(it["image"], "| GT:", ",".join(it["gt_objects"]), "| sampling bịa:", ",".join(it["recorded"]["sampling_hallucinated"]))
     return 0
 
 
