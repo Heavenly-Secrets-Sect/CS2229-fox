@@ -329,10 +329,11 @@ pic(s, black_formula("f_dt"), MX, 2.55, 6.0, 0.72)
 pic(s, black_formula("f_lambda"), MX, 3.55, 4.2, 1.15)
 pic(s, black_formula("f_zfinal"), MX, 5.0, 6.0, 0.52)
 text(s, 7.1, 1.65, 5.55, 5.2, [
-    "Hai nhánh: P_{obs} và P_{do}.",
+    "Mục tiêu: dùng P_{do} sửa P_{obs} mà giữ độ trôi chảy.",
     "V_{t}: tập token ứng viên.",
     "d_{t}: mức xung đột giữa hai nhánh.",
     "Đồng thuận: khuếch đại; xung đột: hiệu chỉnh nhẹ.",
+    "Đầu ra: z_{obs} cộng λ_{t} · z_{do}.",
     "α = 2, β = 0,1, τ_{JS} = 0,2."], size=26, bullet=True, gap=16)
 
 # --------------------------------------------------------------------------------------------- 3.1
