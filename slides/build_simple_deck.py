@@ -214,8 +214,8 @@ text(s, MX, 0.4, W - 2 * MX, 1.2, ["ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CH
 if os.path.exists(LOGO):
     pic(s, LOGO, W / 2 - 0.8, 1.75, 1.6, 1.3)
 text(s, MX, 3.15, W - 2 * MX, 0.5, "ĐỒ ÁN MÔN HỌC  ·  CS2229 – THUẬT TOÁN VÀ LÝ THUYẾT MÁY HỌC", size=22, align=PP_ALIGN.CENTER)
-text(s, MX, 3.75, W - 2 * MX, 0.7, "FOX: DISMANTLING PATHOLOGICAL SHORTCUTS", size=32, bold=True, align=PP_ALIGN.CENTER)
-text(s, MX, 4.4, W - 2 * MX, 0.6, "Giảm ảo giác cho LVLM  ·  ICML 2026", size=28, bold=True, align=PP_ALIGN.CENTER)
+text(s, MX, 3.7, W - 2 * MX, 1.3, "Dismantling Pathological Shortcuts: A Causal Framework for Faithful LVLM Decoding",
+     size=32, bold=True, align=PP_ALIGN.CENTER)
 text(s, 2.6, 5.35, 8.4, 1.3, ["Giảng viên hướng dẫn:  TS. Lương Ngọc Hoàng",
                              "Học viên thực hiện:  Nguyễn Tuấn Kiệt  ·  MSHV 26848106",
                              "                                    Phan Hoàng Tuấn  ·  MSHV 26848249"], size=22, gap=4)
@@ -557,13 +557,6 @@ text(s, MX, 1.65, W - 2 * MX, 5.3, [
 # --------------------------------------------------------------------------------------------- thanks
 s = prs.slides.add_slide(BLANK)
 text(s, MX, 3.0, W - 2 * MX, 1.2, "Cảm ơn thầy cô và các bạn đã lắng nghe", size=44, bold=True, align=PP_ALIGN.CENTER)
-
-# --------------------------------------------------------------------------------------------- appendix (not in the talk)
-s = slide("A.1 Phụ lục: mô hình nhân quả của Fox")
-pic(s, os.path.join(FIG, "fig_02.png"), MX, 1.5, W - 2 * MX, 3.6)
-text(s, MX, 5.3, W - 2 * MX, 1.5, [
-    "H_{S}: head bám ảnh; H_{R}: head đi tắt.",
-    "do(H_{R}) cho Y_{do}, trộn với Y_{obs} thành Y_{final}."], size=22, bullet=True, gap=6)
 
 prs.save(OUT)
 print("saved", OUT, len(prs.slides), "slides")

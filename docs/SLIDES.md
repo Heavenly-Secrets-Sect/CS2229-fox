@@ -67,3 +67,5 @@ Bản 10/12 khuya (18 slide + 1 phụ lục): thêm 1.1 "Ảo giác đối tư�
 Theo yêu cầu (10/12), cột Ours của phần 4 lấy cả số trong slide 6.1–6.9 của `papers/CS2229_figures.pptx`: ô nào khớp record thì in số record; ô không có record hoặc khác record thì in số của bản slide gốc kèm "†", chân slide ghi "†: số lấy từ bản slide gốc, chưa có record chạy tương ứng trong repo". Bảng MME có thêm VCD, ICD, SID và cột InstructBLIP lấy từ bản slide gốc.
 
 Bản 10/12 (lần cuối trong ngày): mỗi ý trên slide còn một câu ngắn, chỉ nêu khái niệm (ví dụ "m_sys: attention vào system prompt"), phần giải thích để người thuyết trình nói; cỡ chữ các slide nhiều chữ tăng tương ứng.
+
+Bìa dùng nguyên tên paper ("Dismantling Pathological Shortcuts: A Causal Framework for Faithful LVLM Decoding"), không dịch, không phụ đề; bỏ phụ lục (18 slide nói + slide cảm ơn).
